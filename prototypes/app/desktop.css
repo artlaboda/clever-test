@@ -751,10 +751,10 @@ html.desk #s-cart .citem__price { font-size: 14.5px; margin-top: 7px; }
 html.desk #s-cart .rcpt-w--cart { margin-top: 22px; }
 html.desk #s-cart > .scroll > div:last-child:not([class]) { height: 12px !important; }
 /* ── все экраны поверх (корзина, оформление, профиль, избранное, заказы и т. д.) — окна по центру ── */
-html.desk { --dblue: #0071e3; --dblue-bg: color-mix(in srgb, #0071e3 10%, var(--card)); --dblue-press: color-mix(in srgb, #0071e3 17%, var(--card)); }
-html.desk[data-theme="dark"] { --dblue: #2997ff; --dblue-bg: color-mix(in srgb, #2997ff 16%, var(--card)); --dblue-press: color-mix(in srgb, #2997ff 24%, var(--card)); }
+html.desk { --dblue: #0066cc; --dblue-bg: #0066cc; --dblue-press: #0055b3; --dblue-tint: color-mix(in srgb, #0066cc 10%, var(--card)); --dblue-ink: #ffffff; --dblue-sub: rgba(255, 255, 255, .82); }
+html.desk[data-theme="dark"] { --dblue: #2997ff; --dblue-bg: #0066cc; --dblue-press: #0055b3; --dblue-tint: color-mix(in srgb, #2997ff 16%, var(--card)); --dblue-ink: #ffffff; --dblue-sub: rgba(255, 255, 255, .84); }
 @media (prefers-color-scheme: dark) {
-    html.desk:not([data-theme="light"]) { --dblue: #2997ff; --dblue-bg: color-mix(in srgb, #2997ff 16%, var(--card)); --dblue-press: color-mix(in srgb, #2997ff 24%, var(--card)); }
+    html.desk:not([data-theme="light"]) { --dblue: #2997ff; --dblue-bg: #0066cc; --dblue-press: #0055b3; --dblue-tint: color-mix(in srgb, #2997ff 16%, var(--card)); --dblue-ink: #ffffff; --dblue-sub: rgba(255, 255, 255, .84); }
 }
 html.desk .screen:not(.is-tab):not(#s-rest),
 html.desk #s-profile,
@@ -852,18 +852,18 @@ html.desk :is(#s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) > .scroll {
 }
 html.desk #s-pay > .bar > .bar__act {
     flex: none; padding: 8px 15px; border-radius: 999px; border: 0;
-    font: 600 14px/1.1 var(--font); color: var(--dblue); background: var(--dblue-bg);
-    cursor: pointer; transition: background-color .2s ease, transform .16s var(--dease);
+    font: 600 14px/1.1 var(--font); color: var(--dblue); background: var(--dblue-tint);
+    cursor: pointer; transition: background-color .2s ease, color .18s ease, transform .16s var(--dease);
 }
-html.desk #s-pay > .bar > .bar__act:hover { background: var(--dblue-press); }
-html.desk #s-pay > .bar > .bar__act:active { transform: scale(.95); }
+html.desk #s-pay > .bar > .bar__act:hover { background: var(--dblue-bg); color: var(--dblue-ink); }
+html.desk #s-pay > .bar > .bar__act:active { background: var(--dblue-press); color: var(--dblue-ink); transform: scale(.95); }
 html.desk #s-notif > .bar > .bar__gear {
     flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%;
     display: grid; place-items: center; background: var(--surface); color: var(--ink);
     transition: background-color .24s var(--dease), color .2s ease, transform .2s var(--dease);
 }
-html.desk #s-notif > .bar > .bar__gear:hover { background: var(--dblue-bg); color: var(--dblue); transform: none; }
-html.desk #s-notif > .bar > .bar__gear:active { background: var(--dblue-press); transform: scale(.92); }
+html.desk #s-notif > .bar > .bar__gear:hover { background: var(--dblue-bg); color: var(--dblue-ink); transform: none; }
+html.desk #s-notif > .bar > .bar__gear:active { background: var(--dblue-press); color: var(--dblue-ink); transform: scale(.92); }
 
 /* ── списки меню: без 4px белых зазоров сверху/снизу + синяя подсветка в стиле apple.com со скруглением крайних углов ── */
 html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .list {
@@ -887,29 +887,43 @@ html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) 
 }
 html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow > svg.i,
 html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow small,
-html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lang__t b {
+html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lang__t b,
+html.desk #s-profile .lang__ok,
+html.desk #s-profile .me small,
+html.desk #s-profile .me small em,
+html.desk #s-profile .me > svg.i {
     transition: color .18s ease, transform .22s var(--dease);
 }
+html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow small .lrow__new {
+    transition: background-color .18s ease;
+}
 html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow:not(.lrow--set):hover,
-html.desk #s-profile .me:hover {
-    background: var(--dblue-bg); color: var(--dblue);
+html.desk #s-profile #profileScroll > .me:hover {
+    background: var(--dblue-bg); color: var(--dblue-ink);
 }
 html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow:not(.lrow--set):hover + .lrow {
     border-top-color: transparent;
 }
 html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow:not(.lrow--set):active,
-html.desk #s-profile .me:active {
-    background: var(--dblue-press);
+html.desk #s-profile #profileScroll > .me:active {
+    background: var(--dblue-press); color: var(--dblue-ink);
 }
 html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow:not(.lrow--set):hover > svg.i,
-html.desk #s-profile .me:hover > svg.i {
-    color: var(--dblue);
+html.desk #s-profile .me:hover > svg.i,
+html.desk #s-profile .lang:hover .lang__ok {
+    color: var(--dblue-ink);
 }
-html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow:not(.lrow--set):hover small {
-    color: color-mix(in srgb, var(--dblue) 76%, var(--muted));
+html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow:not(.lrow--set):hover small,
+html.desk #s-profile .me:hover small {
+    color: var(--dblue-sub);
 }
-html.desk #s-profile .me:hover b { color: var(--dblue); }
-html.desk #s-profile .lang:hover .lang__t b { color: var(--dblue); }
+html.desk :is(#s-profile, #s-me, #s-orders, #s-addrs, #s-pay, #s-notif, #s-dev) .lrow:not(.lrow--set):hover small .lrow__new {
+    background: var(--dblue-ink);
+}
+html.desk #s-profile .me:hover b,
+html.desk #s-profile .me:hover small em { color: var(--dblue-ink); }
+html.desk #s-profile .lang:hover .lang__t b { color: var(--dblue-ink); }
+html.desk #s-profile .lang:hover .lang__t small { color: var(--dblue-sub); }
 html.desk #s-profile .lrow--set { padding: 15px 18px 16px; }
 html.desk #s-profile .lrow--set:hover { background: transparent; color: var(--ink); }
 html.desk #s-profile .lrow--set > span { font-size: 16px; font-weight: 600; }
@@ -938,13 +952,13 @@ html.desk #s-me .me2 { padding: 4px 16px 12px; gap: 16px; }
 html.desk #s-me .me2__name { font-size: 25px; line-height: 1.15; margin-top: 10px; }
 html.desk #s-me .me2__pct { font-size: 14px; }
 html.desk #s-me .me2__miss { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s var(--dease); }
-html.desk #s-me .me2__miss:hover { border-color: var(--dblue); background: var(--dblue-bg); color: var(--dblue); transform: translateY(-1px); }
+html.desk #s-me .me2__miss:hover { border-color: var(--dblue-bg); background: var(--dblue-bg); color: var(--dblue-ink); transform: translateY(-1px); }
 html.desk #s-me .ccell { transition: background-color .18s ease, box-shadow .18s ease; }
 html.desk #s-me .ccell:not(.ccell--ro):hover { background: color-mix(in srgb, var(--dblue) 4%, var(--card)); }
-html.desk #s-me .ccell:not(.ccell--ro):focus-within { background: var(--dblue-bg); box-shadow: inset 3px 0 0 var(--dblue); }
+html.desk #s-me .ccell:not(.ccell--ro):focus-within { background: var(--dblue-tint); box-shadow: inset 3px 0 0 var(--dblue); }
 html.desk #s-me .me2__q { font-size: 14px; line-height: 1.45; }
 html.desk #s-me .me2__q b { display: block; font-size: 19px; font-weight: 700; margin-bottom: 4px; color: var(--ink); }
-html.desk #s-me .me2__nope:hover { border-color: var(--dblue); background: var(--dblue-bg); color: var(--dblue); box-shadow: none; transform: none; }
+html.desk #s-me .me2__nope:hover { border-color: var(--dblue-bg); background: var(--dblue-bg); color: var(--dblue-ink); box-shadow: none; transform: none; }
 html.desk #s-me .me2__nope[aria-pressed="true"]:hover { background: var(--ink); color: var(--app-bg); border-color: var(--ink); }
 html.desk #s-me .pe__out { border-radius: 14px; padding: 13px 16px; transition: background-color .18s ease, color .18s ease; }
 html.desk #s-me .pe__out:hover { background: color-mix(in srgb, var(--brand) 10%, transparent); }
@@ -958,24 +972,28 @@ html.desk #s-orders .omon { font: var(--display-weight) 23px/1.15 var(--font-dis
 html.desk #s-orders .oc { padding: 18px 20px; transition: box-shadow .22s ease, transform .22s var(--dease); }
 html.desk #s-orders .oc:hover { box-shadow: 0 12px 28px -18px rgba(20, 12, 8, .28); }
 html.desk #s-orders .oc__name b { font-size: 17.5px; }
-html.desk #s-orders .oc__rc:hover { background: var(--dblue-bg); color: var(--dblue); }
+html.desk #s-orders .oc__rc:hover { background: var(--dblue-bg); color: var(--dblue-ink); }
 
 /* ── «Адреса» (#s-addrs) ── */
 html.desk #s-addrs .adrs { padding: 4px 16px 0; gap: 12px; }
-html.desk #s-addrs .bt--isle { min-height: 92px; padding: 18px 20px; transition: box-shadow .2s ease, background-color .2s ease, transform .2s var(--dease); }
-html.desk #s-addrs .bt--isle:not(.is-on):hover { box-shadow: inset 0 0 0 1.5px var(--dblue); background: var(--dblue-bg); }
-html.desk #s-addrs .bt--isle:not(.is-on):hover .bt__big { color: var(--dblue); }
-html.desk #s-addrs .bt__big { font-size: 19px; line-height: 1.22; }
-html.desk #s-addrs .bt__sub { font-size: 13.5px; margin-top: 4px; }
+html.desk #s-addrs .bt--isle { min-height: 92px; padding: 18px 20px; transition: box-shadow .2s ease, background-color .2s ease, color .18s ease, transform .2s var(--dease); }
+html.desk #s-addrs .bt--isle:not(.is-on):hover { box-shadow: inset 0 0 0 1.5px var(--dblue-bg); background: var(--dblue-bg); color: var(--dblue-ink); }
+html.desk #s-addrs .bt--isle:not(.is-on):hover .bt__big { color: var(--dblue-ink); }
+html.desk #s-addrs .bt--isle:not(.is-on):hover .bt__sub { color: var(--dblue-sub); }
+html.desk #s-addrs .bt__big { font-size: 19px; line-height: 1.22; transition: color .18s ease; }
+html.desk #s-addrs .bt__sub { font-size: 13.5px; margin-top: 4px; transition: color .18s ease; }
 html.desk #s-addrs .adrs__new { overflow: hidden; transition: box-shadow .2s ease, background-color .2s ease; }
 html.desk #s-addrs .adrs__map { height: 92px; min-height: 92px; aspect-ratio: auto; }
-html.desk #s-addrs .adrs__cap { padding: 15px 18px; }
+html.desk #s-addrs .adrs__cap { padding: 15px 18px; transition: background-color .18s ease, color .18s ease; }
 html.desk #s-addrs .adrs__cap b { font-size: 17px; transition: color .18s ease; }
-html.desk #s-addrs .adrs__new:hover { box-shadow: inset 0 0 0 1.5px var(--dblue); }
-html.desk #s-addrs .adrs__new:hover .adrs__cap { background: var(--dblue-bg); }
+html.desk #s-addrs .adrs__cap small,
+html.desk #s-addrs .adrs__cap svg.i { transition: color .18s ease; }
+html.desk #s-addrs .adrs__new:hover { box-shadow: inset 0 0 0 1.5px var(--dblue-bg); }
+html.desk #s-addrs .adrs__new:hover .adrs__cap { background: var(--dblue-bg); color: var(--dblue-ink); }
 html.desk #s-addrs .adrs__new:hover .adrs__cap b,
-html.desk #s-addrs .adrs__new:hover .adrs__cap svg.i { color: var(--dblue); }
-html.desk #s-addrs .adrs__new:hover .adrs__plus { background: var(--dblue); transform: scale(1.07); }
+html.desk #s-addrs .adrs__new:hover .adrs__cap svg.i { color: var(--dblue-ink); }
+html.desk #s-addrs .adrs__new:hover .adrs__cap small { color: var(--dblue-sub); }
+html.desk #s-addrs .adrs__new:hover .adrs__plus { background: var(--dblue-bg); color: var(--dblue-ink); transform: scale(1.07); }
 html.desk #s-addrs .adrs__plus { transition: background-color .2s ease, transform .22s var(--dease); }
 
 /* ── «Оплата» (#s-pay) ── */
@@ -992,13 +1010,15 @@ html.desk #s-pay .prow {
 }
 html.desk #s-pay .prow:first-child { border-top-left-radius: var(--r-card); border-top-right-radius: var(--r-card); }
 html.desk #s-pay .prow:last-child { border-bottom-left-radius: var(--r-card); border-bottom-right-radius: var(--r-card); }
-html.desk #s-pay .prow:hover { background: var(--dblue-bg); }
+html.desk #s-pay .prow:hover { background: var(--dblue-bg); color: var(--dblue-ink); }
 html.desk #s-pay .prow:hover + .prow { border-top-color: transparent; }
-html.desk #s-pay .prow:active { background: var(--dblue-press); }
+html.desk #s-pay .prow:active { background: var(--dblue-press); color: var(--dblue-ink); }
 html.desk #s-pay .prow:hover .cpay__t b,
-html.desk #s-pay .prow:hover > svg.i:last-child { color: var(--dblue); }
+html.desk #s-pay .prow:hover .cpay__ok,
+html.desk #s-pay .prow:hover > svg.i:last-child { color: var(--dblue-ink); }
+html.desk #s-pay .prow:hover .cpay__t small { color: var(--dblue-sub); }
 html.desk #s-pay .prow:hover > svg.i:last-child { transform: translateX(3px); }
-html.desk #s-pay .prow--add:hover .cpay__ic { background: var(--dblue); color: #fff; }
+html.desk #s-pay .prow--add:hover .cpay__ic { background: rgba(255, 255, 255, .2); color: var(--dblue-ink); }
 html.desk #s-pay .prow--add .cpay__ic { transition: background-color .18s ease, color .18s ease; }
 html.desk #s-pay .ckeep { padding: 16px 18px; }
 html.desk #s-pay .ckeep__t b { font-size: 16px; }
@@ -1013,13 +1033,28 @@ html.desk #s-notif .nts__read {
     font-size: 14px; font-weight: 600; color: var(--dblue); padding: 6px 12px; border-radius: 999px;
     transition: background-color .18s ease;
 }
-html.desk #s-notif .nts__read:hover { background: var(--dblue-bg); text-decoration: none; }
+html.desk #s-notif .nts__read:hover { background: var(--dblue-bg); color: var(--dblue-ink); text-decoration: none; }
 html.desk #s-notif .nt { transition: background-color .18s ease; }
-html.desk #s-notif .nt__head { padding: 15px 18px; }
-html.desk #s-notif .nt__t, html.desk #s-notif .nt__ic { transition: color .18s ease; }
-html.desk #s-notif .nt:hover { background: var(--dblue-bg); }
-html.desk #s-notif .nt:hover .nt__t,
-html.desk #s-notif .nt:hover .nt__ic { color: var(--dblue); }
+html.desk #s-notif .nt__head { padding: 15px 18px; transition: background-color .18s ease, color .18s ease; }
+html.desk #s-notif .nt__t, html.desk #s-notif .nt__s, html.desk #s-notif .nt__time, html.desk #s-notif .nt__ic { transition: color .18s ease, background-color .18s ease; }
+html.desk #s-notif .nt:not(.is-open):hover,
+html.desk #s-notif .nt.is-open .nt__head:hover { background: var(--dblue-bg); color: var(--dblue-ink); }
+html.desk #s-notif .nt:not(.is-open):hover .nt__t,
+html.desk #s-notif .nt:not(.is-open):hover .nt__ic,
+html.desk #s-notif .nt:not(.is-open):hover .nt__time,
+html.desk #s-notif .nt.is-open .nt__head:hover .nt__t,
+html.desk #s-notif .nt.is-open .nt__head:hover .nt__ic,
+html.desk #s-notif .nt.is-open .nt__head:hover .nt__time { color: var(--dblue-ink); }
+html.desk #s-notif .nt:not(.is-open):hover .nt__s,
+html.desk #s-notif .nt.is-open .nt__head:hover .nt__s { color: var(--dblue-sub); }
+html.desk #s-notif .nt:not(.is-open):hover .nt__ic,
+html.desk #s-notif .nt.is-open .nt__head:hover .nt__ic { background: rgba(255, 255, 255, .18); }
+html.desk #s-notif .nt:not(.is-open):hover .nt__ic[data-sq="clip"],
+html.desk #s-notif .nt.is-open .nt__head:hover .nt__ic[data-sq="clip"] { background: none; }
+html.desk #s-notif .nt:not(.is-open):hover .nt__ic[data-sq="clip"]::before,
+html.desk #s-notif .nt.is-open .nt__head:hover .nt__ic[data-sq="clip"]::before { background: rgba(255, 255, 255, .18); }
+html.desk #s-notif .nt:not(.is-open):hover .nt__dot,
+html.desk #s-notif .nt.is-open .nt__head:hover .nt__dot { background: var(--dblue-ink); box-shadow: 0 0 0 2.5px var(--dblue-bg); }
 
 /* ── «Избранное» (#s-fav) в модальном окне поверх профиля ── */
 html.desk #s-fav > #favScroll { padding: 78px 4px 20px; }
@@ -1027,9 +1062,12 @@ html.desk #s-fav #favScroll > h1.ttl { display: none; }
 html.desk #s-fav .favs__sub { text-align: left; padding: 0 20px; margin: 0 0 2px; font-size: 14.5px; color: var(--muted); }
 html.desk #s-fav .fgrp { padding: 20px 16px 0; }
 html.desk #s-fav .fgrp__h { margin-bottom: 12px; }
-html.desk #s-fav .fgrp__r { padding: 6px 10px 6px 6px; border-radius: 14px; }
-html.desk #s-fav .fgrp__r:hover { background: var(--dblue-bg); }
-html.desk #s-fav .fgrp__r:hover .fgrp__t b { color: var(--dblue); }
+html.desk #s-fav .fgrp__r { padding: 6px 10px 6px 6px; border-radius: 14px; transition: background-color .18s ease, color .18s ease; }
+html.desk #s-fav .fgrp__r:hover { background: var(--dblue-bg); color: var(--dblue-ink); }
+html.desk #s-fav .fgrp__r:hover .fgrp__t b { color: var(--dblue-ink); }
+html.desk #s-fav .fgrp__r:hover .fgrp__t small,
+html.desk #s-fav .fgrp__r:hover .fgrp__st { color: var(--dblue-sub); }
+html.desk #s-fav .fgrp__r:hover .fgrp__st svg { fill: var(--dblue-ink); }
 html.desk #s-fav .fgrp__t b { font-size: 17.5px; transition: color .18s ease; }
 html.desk #s-fav .frow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; overflow: visible; padding: 0; }
 html.desk #s-fav .frow > .item { width: auto; max-width: none; min-width: 0; }
