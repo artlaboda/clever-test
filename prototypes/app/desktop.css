@@ -1363,6 +1363,8 @@ html.desk .sheet {
     transition: transform .42s var(--dease), opacity .25s, visibility 0s linear .42s;
 }
 html.desk .sheet.is-on { transform: none; opacity: 1; visibility: visible; transition: transform .42s var(--dease), opacity .25s, visibility 0s; }
+html.desk .sheet:not(.has-map):not(.is-dish) > .scroll { flex: 1 1 auto; }
+html.desk .sheet.is-authkb::after { display: none; }
 html.desk .sheet.has-map { height: min(820px, calc(100% - 64px)); max-height: none; width: 600px; }
 html.desk #sheet.is-swap { width: 440px; }
 html.desk #sheet.is-swap .swap__body { padding: 34px 28px 18px; }
