@@ -5131,6 +5131,7 @@ html.desk #profileScroll > .bonus--in { display: none; }
 .doc__li::before { content: '—'; position: absolute; left: 0; color: var(--muted); }
 .doc__r { margin: 0 !important; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .doc__sub { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.3; }
+.doc__note { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--surface); color: var(--muted); font-size: 13px; line-height: 1.4; }
 .sheet__head--x { padding-right: 60px; }
 /* Ползунок прокрутки как в iOS (08.11: «в пользовательском соглашении обязательно должен быть ползунок красивый, в стиле
    эппл; и градиент места, где текст входит в заголовок»). На iPhone свой вид полосы прокрутки не задать (::-webkit-scrollbar
@@ -6900,7 +6901,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '29.11 · 01:10';
+    var BUILD = '29.11 · 12:22';
 
     /* ── состояние ── */
     var S = {
@@ -9483,7 +9484,11 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             else if ((lo === 'и' || lo === 'ы') && nx === 'й' && end2) t = '';   // «-ский» → «-sky», «-ный» → «-ny»: й даст y
             else if (lo === 'г') t = be ? 'h' : 'g';
             else t = LAT[lo];
-            if (ch !== lo && t) t = t.charAt(0).toUpperCase() + t.slice(1);   // заглавная: «Ж» → «Zh»
+            if (ch !== lo && t) {
+                var pCh = s.charAt(i - 1), nCh = s.charAt(i + 1);
+                var upAdj = (pCh && /[А-ЯЁІЎ]/.test(pCh)) || (nCh && /[А-ЯЁІЎ]/.test(nCh));
+                t = upAdj ? t.toUpperCase() : t.charAt(0).toUpperCase() + t.slice(1);
+            }
             out += t;
         }
         return out;
@@ -9542,7 +9547,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             if ((m = /^(?:корп\.?|корпус)\s*(\S+)$/i.exec(x))) return 'bldg ' + latin(m[1]).toUpperCase();
             if ((m = /^(?:под\.?|подъезд)\s*(\S+)$/i.exec(x))) return 'entr. ' + m[1];
             if ((m = /^(?:эт\.?|этаж)\s*(\S+)$/i.exec(x))) return 'fl. ' + m[1];
-            return latin(x).replace(/^(\d+)([a-z]+)$/, function (a, d, l) { return d + l.toUpperCase(); });
+            if ((m = /^оф\.?\s*(\S+)$/i.exec(x))) return 'office ' + latin(m[1]).toUpperCase();
+            if ((m = /^пом\.?\s*(\S+)$/i.exec(x))) return 'unit ' + latin(m[1]).toUpperCase();
+            if ((m = /^комн\.?\s*(\S+)$/i.exec(x))) return 'room ' + latin(m[1]).toUpperCase();
+            return latin(x).replace(/^(\d+)([a-z]+)(?=-|$)/, function (a, d, l) { return d + l.toUpperCase(); });
         }).join('');
     }
     // адрес (или «Укажите адрес») на языке приложения — для мест, где раскладываем его сами
@@ -15261,9 +15269,11 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function cityPickHTML(first, overlay) {
         var v = app.dataset.citydz || 'list'; if (v === 'fly' && !overlay) v = 'list';
         var own = function (c) { return ADDRS.filter(function (a) { return cityOf(a) === c.id; }); };
+        var cLoc = function (c) { return LANG === 'ru' ? c.name : tr(c.name); };
         var row = function (c) {
-            var o = own(c), cur = !first && S.city === c.id;
-            return '<button type="button" class="arow arow--city' + (c.big ? ' is-big' : '') + (cur ? ' is-cur' : '') + '" data-act="pick-city" data-id="' + c.id + '" data-name="' + c.name.toLowerCase().replace(/ё/g, 'е') + '">' +
+            var o = own(c), cur = !first && S.city === c.id, ln = cLoc(c);
+            var dn = (c.name + (ln !== c.name ? ' ' + ln : '')).toLowerCase().replace(/ё/g, 'е');
+            return '<button type="button" class="arow arow--city' + (c.big ? ' is-big' : '') + (cur ? ' is-cur' : '') + '" data-act="pick-city" data-id="' + c.id + '" data-name="' + esc(dn) + '">' +
                 '<span><b>' + c.name + '</b>' + (o.length ? '<small>' + esc(o[0].street) + (o.length > 1 ? ' и ещё ' + (o.length - 1) : '') + '</small>' : '') + '</span>' + (cur ? ic('i-check') : '<i></i>') + '</button>';
         };
         var big = CITIES.filter(function (c) { return c.big; });
@@ -15273,9 +15283,9 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
                 return '<button type="button" class="ctile' + (!first && S.city === c.id ? ' is-cur' : '') + '" data-act="pick-city" data-id="' + c.id + '" style="--i:' + i + '"><b>' + c.name + '</b><small>' + (o.length ? esc(o[0].street) : 'областной центр') + '</small></button>';
             }).join('') + '</div>'
             : v === 'list' ? '<div class="cchips">' + big.map(function (c, i) { return '<button type="button" class="cchip' + (!first && S.city === c.id ? ' is-cur' : '') + '" data-act="pick-city" data-id="' + c.id + '" style="--i:' + i + '">' + c.name + '</button>'; }).join('') + '</div>' : '';
-        var all = CITIES.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ru'); }), groups = '', letter = '';
+        var all = CITIES.slice().sort(function (a, b) { return cLoc(a).localeCompare(cLoc(b), LANG || 'ru'); }), groups = '', letter = '';
         all.forEach(function (c) {
-            var l = c.name[0];
+            var l = cLoc(c).charAt(0).toUpperCase();
             // «Все города» — в одной строке с первой буквой через интерпункт: без лишней строки заголовка
             if (l !== letter) { groups += (letter ? '</div>' : '') + '<div class="cgroup"><h3 class="addrs__h cgroup__l' + (top && !letter ? ' cgroup__l--all' : '') + '">' + (top && !letter ? '<span class="cgroup__all">Все\u00a0города\u00a0·\u00a0</span>' : '') + l + '</h3>'; letter = l; }
             groups += row(c);
@@ -15664,7 +15674,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             (R.why.length ? '<div class="drs__why"><h3 class="drs__h">Что не понравилось</h3><div class="drs__chips">' + R.why.map(function (w) { return '<span class="drs__chip">' + esc(w[0]) + '<i class="num">' + w[1] + '</i></span>'; }).join('') + '</div></div>' : '') +
             '<div class="drs__bar"><h3 class="drs__h">Недавние оценки</h3>' + (low ? '<div class="drs__filters"><button type="button" class="chip" data-act="drev-filter" data-f="all" aria-pressed="true">Все</button><button type="button" class="chip" data-act="drev-filter" data-f="low" aria-pressed="false">Критика · ' + low + '</button></div>' : '') + '</div>' +
             '<div class="drs__list">' + R.list.map(function (x) {
-                return '<article class="drs__item" data-v="' + x.v + '"><div class="drs__top"><span class="drs__ava">' + x.who.charAt(0) + '</span><span><b>' + esc(x.who) + '</b><small>' + dayTxt(x.day) + '</small></span>' +
+                return '<article class="drs__item" data-v="' + x.v + '"><div class="drs__top"><span class="drs__ava" data-ini="' + esc(x.who) + '">' + x.who.charAt(0) + '</span><span><b>' + esc(x.who) + '</b><small>' + dayTxt(x.day) + '</small></span>' +
                     '<span class="rbadge rbadge--' + rateLv(x.v === 4 ? 4.5 : x.v) + ' rbadge--sm"><span class="rbadge__v">' + STAR + '<b>' + x.v + '</b></span></span></div>' +
                     '<p class="drs__say">' + RATE_LABELS[x.v] + '</p>' +
                     (x.why.length ? '<div class="drs__chips">' + x.why.map(function (w) { return '<span class="drs__chip">' + esc(w) + '</span>'; }).join('') + '</div>' : '') +
@@ -15991,7 +16001,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         }).join('');
         return '<button type="button" class="sheet__x" data-act="close-sheet" aria-label="Закрыть"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' +
             '<div class="sheet__head sheet__head--x"><h2>Пользовательское соглашение</h2><small class="doc__sub">Clever.by · публичная оферта</small></div>' +
-            '<div class="scroll"><div class="doc doc--terms">' + doc + '</div></div>';
+            '<div class="scroll"><div class="doc doc--terms">' + (LANG !== 'ru' ? '<p class="doc__note">Официальный текст публичной оферты приведён на русском языке.</p>' : '') + '<div translate="no">' + doc + '</div></div></div>';
     }
     function swapSheet() {
         var r = rest(S.cartRest);
@@ -16217,7 +16227,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         return base;
     }
     function stepperHtml(c) {
-        return '<span class="stepper"><button type="button" data-act="line" data-key="' + c.key + '" data-d="-1" aria-label="' + (c.qty === 1 ? 'Убрать из заказа' : 'Меньше') + '">' + ic(c.qty === 1 ? 'i-trash' : 'i-minus') + '</button>' +
+        return '<span class="stepper"><button type="button" data-act="line" data-key="' + c.key + '" data-d="-1"' + (c.qty === 1 ? ' data-trash="1"' : '') + ' aria-label="' + (c.qty === 1 ? 'Убрать из заказа' : 'Меньше') + '">' + ic(c.qty === 1 ? 'i-trash' : 'i-minus') + '</button>' +
             '<span class="num">' + c.qty + '</span><button type="button" data-act="line" data-key="' + c.key + '" data-d="1" aria-label="Больше">' + ic('i-plus') + '</button></span>';
     }
     function cartRow(c) {
@@ -16384,6 +16394,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function cartMinus(row, c) {
         var b = row.querySelector('[data-d="-1"]'), trash = c.qty === 1, use = b.querySelector('use'), want = '#' + (trash ? 'i-trash' : 'i-minus');
         b.setAttribute('aria-label', trash ? 'Убрать из заказа' : 'Меньше');
+        if (trash) b.dataset.trash = '1'; else delete b.dataset.trash;
         if (use.getAttribute('href') === want) return;
         use.setAttribute('href', want);
         if (!fxOff()) b.querySelector('svg').animate([{ scale: .3, rotate: trash ? '-70deg' : '70deg', opacity: 0 }, { scale: 1, rotate: '0deg', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.4,.5,1)' });
@@ -17847,7 +17858,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             '<div class="eta"><b id="trEta">' + (o.step === 3 ? '0' : o.eta) + '</b><small>мин</small></div></div>' +
             '<div class="steps" id="trSteps">' + STEP_NAMES.map(function (_, i) { return '<i class="' + (i < o.step ? 'done' : i === o.step ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
             '<div class="steps__labels" id="trLabels">' + STEP_NAMES.map(function (n, i) { return '<span class="' + (i <= o.step ? 'on' : '') + '">' + n + '</span>'; }).join('') + '</div>' +
-            '<div class="courier"><span class="courier__ava">Д</span><span><b>Дмитрий</b><small class="star-line">Велокурьер · ' + STAR + '4,9</small></span><span class="courier__acts"><button type="button" class="ibtn" data-act="call" aria-label="Позвонить курьеру">' + ic('i-call') + '</button><button type="button" class="ibtn" data-act="open-chat" aria-label="Написать">' + ic('i-chat') + '</button></span></div>' +
+            '<div class="courier"><span class="courier__ava" data-ini="Дмитрий">Д</span><span><b>Дмитрий</b><small class="star-line">Велокурьер · ' + STAR + '4,9</small></span><span class="courier__acts"><button type="button" class="ibtn" data-act="call" aria-label="Позвонить курьеру">' + ic('i-call') + '</button><button type="button" class="ibtn" data-act="open-chat" aria-label="Написать">' + ic('i-chat') + '</button></span></div>' +
             '</div>' +
             '<div class="pep-hello" id="trPep">' + pepDisc({ cls: 'is-winking' }) + '<span><b>' + (o.step === 3 ? 'Как вам блюда?' : 'Спасибо, что с нами!') + '</b><small>' + (o.step === 3 ? 'Оцените заказ за 10 секунд, это поможет ' + esc(r.name) + '.' : 'За этот заказ начислим ' + Math.round(o.total * 3) + ' баллов.') + '</small>' +
             (o.step === 3 ? '<a class="btn2" style="display:inline-block;text-decoration:none" href="https://claude.ai/artifact/NcgYB4wfMUMC1tuvsQrdVe" target="_blank" rel="noopener">Оценить блюда</a>' : '') + '</span></div>' +
@@ -20211,14 +20222,15 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         var raw = (q || '').trim(); q = raw.toLowerCase().replace(/ё/g, 'е');
         if (q === sqLast && box.childNodes.length) return; var was = sqLast; sqLast = q;
         if (!q) { box.innerHTML = sqEmpty(); if (was) riseIn($$('.sq__sec', box), 0); return; }
-        var norm = function (s) { return s.toLowerCase().replace(/ё/g, 'е'); };
-        var rs = RESTS.filter(function (r) { return norm(r.name).indexOf(q) !== -1 || r.cats.some(function (c) { var ct = CATS.filter(function (x) { return x.id === c; })[0]; return ct && norm(ct.name).indexOf(q) !== -1; }); });
+        var norm = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е'); };
+        var hasQ = function (s) { return norm(s).indexOf(q) !== -1 || (LANG !== 'ru' && norm(tr(s)).indexOf(q) !== -1); };
+        var rs = RESTS.filter(function (r) { return hasQ(r.name) || r.cats.some(function (c) { var ct = CATS.filter(function (x) { return x.id === c; })[0]; return ct && hasQ(ct.name); }); });
         var ds = [];
         Object.keys(MENUS).forEach(function (rid) {
             MENUS[rid].forEach(function (s) {
                 s.items.forEach(function (id) {
                     var d = DISHES[id];
-                    if (norm(d.name + ' ' + d.desc + ' ' + s.name).indexOf(q) !== -1 && !ds.some(function (x) { return x.id === id; })) ds.push({ id: id, rest: rid, sec: s.name });
+                    if ((hasQ(d.name) || hasQ(d.desc) || hasQ(s.name)) && !ds.some(function (x) { return x.id === id; })) ds.push({ id: id, rest: rid, sec: s.name });
                 });
             });
         });
@@ -21555,7 +21567,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     /* 16.11 (видео 11:39:09, «фон дёргается дальше»): у затемнения под шторкой то же действие «close-sheet», что у крестиков, — и желе
        сжимало всё затемнение, как кнопку (на 4 %): по краям и сверху проступала светлая рамка и пружинила обратно. Затемнение — не кнопка */
     var JELLY_SEL = '[data-act="open-city"], [data-act="pick-city"], [data-act="close-sheet"]:not(.scrim):not(.btn2):not(.cta), [data-act="city-close"], .app:not([data-rbtn="old"]) .rtop > .ibtn, .app[data-rbtn="split"] .rtop__acts > .ibtn, .app[data-rbtn="group"] .rtop__acts' +
-        ', .dcar__cart, .ri-i, [data-act="restore-line"], #s-cart .stepper [data-d="-1"][aria-label="Убрать из заказа"], [data-act="clear-cart"], .screen > .bar > .ibtn:first-child, .cwho__x, .oc__rep, .oc__rc, .tk__b';
+        ', .dcar__cart, .ri-i, [data-act="restore-line"], #s-cart .stepper [data-d="-1"][data-trash="1"], [data-act="clear-cart"], .screen > .bar > .ibtn:first-child, .cwho__x, .oc__rep, .oc__rc, .tk__b';
     var JELLY = [[1, 1, 0], [.86, .9, .16], [1.07, .95, .38], [.97, 1.03, .58], [1.015, .99, .78], [1, 1, 1]];
     app.addEventListener('pointerdown', function (e) {
         var b = e.target.closest && e.target.closest(JELLY_SEL);
@@ -22062,7 +22074,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             case 'call': toast('Номер курьера: +375 29 555-18-04'); break;
             case 'open-chat': pushScreen('chat'); break;
             case 'quick': t.remove(); say(id, REPLIES[id]); break;
-            case 'search-word': var si = document.getElementById('searchInput'); si.value = id; renderSearchRes(id); sqSave(id); break;
+            case 'search-word': var si = document.getElementById('searchInput'); var sw = LANG === 'ru' ? id : tr(id); si.value = sw; renderSearchRes(sw); sqSave(sw); break;
             case 'skin': setSkin(id); break;
             case 'theme': setTheme(id); break;
             case 'lang': langSet(id); break;
@@ -22468,71 +22480,6 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
 
     // словарь переводов: русская строка интерфейса → [беларуская, English]; {0} — число из оригинала, {0:форма|формы} — форма по числу
     var I18N = {
-        "1 балл = 1 копейка. Списывайте до 30% заказа.": ["1 бал = 1 капейка. Спісвайце да 30% замовы.","1 point = 1 kopeck. Spend up to 30% of your order."],
-        "3,3 тыс. отзывов": ["3,3 тыс. водгукаў","3.3k reviews"],
-        "30 см · Классический": ["30 см · Класічны","30 cm · Classic"],
-        "50–60 мин · бесплатно от 100 ⃅": ["50–60 хв · бясплатна ад 100 ⃅","50–60 min · free from 100 ⃅"],
-        "Ананас": ["Ананас","Pineapple"],
-        "Арахис": ["Арахіс","Peanuts"],
-        "Бобы эдамаме": ["Бабы эдамаме","Edamame"],
-        "Брокколи": ["Брокалі","Broccoli"],
-        "Бургеры и стритфуд": ["Бургеры і стрытфуд","Burgers & street food"],
-        "Говядина": ["Ялавічына","Beef"],
-        "Гриб муэр": ["Грыб муэр","Wood ear mushroom"],
-        "Картинки добавок — все 37 карточек в стиле сайта (пока только здесь, на сайте не включены)": ["Карцінкі дадаткаў — усе 37 картак у стылі сайта (пакуль толькі тут, на сайце не ўключаны)","Add-on pictures — all 37 cards in site style (preview only, not live on site yet)"],
-        "Колбаски": ["Каўбаскі","Sausages"],
-        "Креветки": ["Крэветкі","Shrimp"],
-        "Кукуруза": ["Кукуруза","Sweet corn"],
-        "Куриный попкорн": ["Курыны папкорн","Popcorn chicken"],
-        "Курица": ["Курыца","Chicken"],
-        "Лосось": ["Ласось","Salmon"],
-        "Лук фри": ["Цыбуля фры","Crispy fried onion"],
-        "Морской коктейль": ["Марскі кактэйль","Seafood mix"],
-        "Огурец": ["Агурок","Cucumber"],
-        "Пармезан": ["Пармезан","Parmesan"],
-        "Приготовить острее": ["Прыгатаваць вастрэй","Make it spicier"],
-        "Тофу": ["Тофу","Tofu"],
-        "Удвоить соус": ["Падвоіць соус","Double sauce"],
-        "Утка": ["Качка","Duck"],
-        "Шиитаке": ["Шыітаке","Shiitake"],
-        "Яйцо": ["Яйка","Egg"],
-        "Pad Thai · Дополнительно": ["Pad Thai · Дадаткова","Pad Thai · Extras"],
-        "Pad Thai · Начинка": ["Pad Thai · Начынка","Pad Thai · Toppings"],
-        "QR-код для скачивания приложения clever.by": ["QR-код для спампоўвання дадатку clever.by","QR code to download the clever.by app"],
-        "×2 clever-баллов за каждый заказ": ["×2 clever-балаў за кожную замову","2× clever points on every order"],
-        "×2 балла": ["×2 балы","2× points"],
-        "×2 в приложении": ["×2 у дадатку","2× in the app"],
-        "×2 за заказ в приложении": ["×2 за замову ў дадатку","2× points in the app"],
-        "Блюдо\nв подарок": ["Страва\nў падарунак","Free\ndish"],
-        "Быстрый заказ в пару тапов": ["Хуткая замова ў пару дотыкаў","Fast order in a couple of taps"],
-        "В приложении ещё быстрее и выгоднее": ["У дадатку яшчэ хутчэй і выгадней","Even faster & more rewarding in the app"],
-        "Говядина · соус гриль": ["Ялавічына · соус грыль","Beef · grill sauce"],
-        "ДОСТАВКА": ["ДАСТАЎКА","DELIVERY"],
-        "Доставка\n0 ⃅": ["Дастаўка\n0 ⃅","Delivery\n0 ⃅"],
-        "Доставка · Минск": ["Дастаўка · Мінск","Delivery · Minsk"],
-        "за каждый заказ": ["за кожную замову","on every order"],
-        "Копите баллы вдвое быстрее и списывайте до 30% заказа": ["Назапашвайце балы ўдвая хутчэй і спісвайце да 30% замовы","Earn points twice as fast and spend up to 30% per order"],
-        "Курьер на карте онлайн": ["Кур’ер на карце анлайн","Live courier on the map"],
-        "Курьер уже в пути": ["Кур’ер ужо ў дарозе","Courier is on the way"],
-        "Лосось на гриле": ["Ласось на грылі","Grilled salmon"],
-        "Наведите камеру телефона": ["Навядзіце камеру тэлефона","Point your phone camera"],
-        "Повтор любимых блюд и оплата без лишних шагов": ["Паўтор любімых страў і аплата без лішніх крокаў","Reorder favorites & pay with zero extra steps"],
-        "ПОДАРОК": ["ПАДАРУНАК","GIFT"],
-        "Промокод APP30": ["Промакод APP30","Promo code APP30"],
-        "СКИДКА": ["ЗНІЖКА","DISCOUNT"],
-        "Скидки, подарки и предложения только в приложении": ["Зніжкі, падарункі і прапановы толькі ў дадатку","Discounts, gifts & offers exclusive to the app"],
-        "Скидки, подарки и промокоды только в приложении": ["Зніжкі, падарункі і промакоды толькі ў дадатку","Discounts, gifts & promo codes only in the app"],
-        "Ссылка откроет нужный магазин приложений": ["Спасылка адкрые патрэбную краму дадаткаў","Opens the right app store automatically"],
-        "Только в приложении": ["Толькі ў дадатку","App exclusive"],
-        "Точное время доставки и пуш-уведомления о статусе": ["Дакладны час дастаўкі і пуш-апавяшчэнні пра статус","Accurate ETA & real-time push notifications"],
-        "Удобное меню, живые акции заведений и быстрая оплата": ["Зручнае меню, жывыя акцыі ўстаноў і хуткая аплата","Clean menu, live restaurant deals & quick checkout"],
-        "ул. Свердлова, 22": ["вул. Свярдлова, 22","Sverdlova St, 22"],
-        "Уникальные акции и ×2 баллов": ["Унікальныя акцыі і ×2 балаў","Exclusive deals & 2× points"],
-        "Уникальные акции и промокоды": ["Унікальныя акцыі і промакоды","Exclusive deals & promo codes"],
-        "Уникальные акции и промокоды, ×2 бонусных баллов за каждый заказ и курьер на карте в реальном времени.": ["Унікальныя акцыі і промакоды, ×2 бонусных балаў за кожную замову і кур’ер на карце ў рэальным часе.","Exclusive deals and promo codes, 2× bonus points on every order, and live courier tracking."],
-        "Уникальные акции и промокоды, быстрый повтор любимых блюд и ×2 бонусных баллов за каждый заказ.": ["Унікальныя акцыі і промакоды, хуткі паўтор любімых страў і ×2 бонусных балаў за кожную замову.","Exclusive deals and promo codes, quick reorder of favorites, and 2× bonus points on every order."],
-        "Что закажем?": ["Што замовім?","What shall we order?"],
-        "Экран приложения": ["Экран дадатку","App screen"],
         "— без комментариев": ["— без каментароў","— no comments"],
         "— и доставка будет бесплатной": ["— і дастаўка будзе бясплатнай","more and delivery is free"],
         "— минус {0}% на первый заказ": ["— мінус {0}% на першую замову","— {0}% off your first order"],
@@ -22545,12 +22492,22 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "{0} адресов": ["{0} адрасоў","{0} addresses"],
         "{0} балл = {1} копейка. Списывайте до {2}% заказа.": ["{0} бал = {1} капейка. Спісвайце да {2}% замовы.","{0} point = {1} kopeck. Use them for up to {2}% of an order."],
         "{0} блюд": ["{0} {0:страва|стравы|страў}","{0} {0:dish|dishes}"],
+        "{0} блюд и {1} заведение": ["{0} {0:страва|стравы|страў} і {1} {1:установа|установы|устаноў}","{0} {0:dish|dishes} and {1} {1:place|places}"],
+        "{0} блюд и {1} заведений": ["{0} {0:страва|стравы|страў} і {1} {1:установа|установы|устаноў}","{0} {0:dish|dishes} and {1} {1:place|places}"],
+        "{0} блюд и {1} заведения": ["{0} {0:страва|стравы|страў} і {1} {1:установа|установы|устаноў}","{0} {0:dish|dishes} and {1} {1:place|places}"],
         "{0} блюда": ["{0} {0:страва|стравы|страў}","{0} {0:dish|dishes}"],
+        "{0} блюда и {1} заведение": ["{0} {0:страва|стравы|страў} і {1} {1:установа|установы|устаноў}","{0} {0:dish|dishes} and {1} {1:place|places}"],
+        "{0} блюда и {1} заведений": ["{0} {0:страва|стравы|страў} і {1} {1:установа|установы|устаноў}","{0} {0:dish|dishes} and {1} {1:place|places}"],
+        "{0} блюда и {1} заведения": ["{0} {0:страва|стравы|страў} і {1} {1:установа|установы|устаноў}","{0} {0:dish|dishes} and {1} {1:place|places}"],
         "{0} блюдо": ["{0} {0:страва|стравы|страў}","{0} {0:dish|dishes}"],
+        "{0} блюдо и {1} заведение": ["{0} {0:страва|стравы|страў} і {1} {1:установа|установы|устаноў}","{0} {0:dish|dishes} and {1} {1:place|places}"],
+        "{0} блюдо и {1} заведений": ["{0} {0:страва|стравы|страў} і {1} {1:установа|установы|устаноў}","{0} {0:dish|dishes} and {1} {1:place|places}"],
+        "{0} блюдо и {1} заведения": ["{0} {0:страва|стравы|страў} і {1} {1:установа|установы|устаноў}","{0} {0:dish|dishes} and {1} {1:place|places}"],
         "{0} г": ["{0} г","{0} g"],
         "{0} звёзд": ["{0} {0:зорка|зоркі|зорак}","{0} {0:star|stars}"],
         "{0} звезда": ["{0} {0:зорка|зоркі|зорак}","{0} {0:star|stars}"],
         "{0} звезды": ["{0} {0:зорка|зоркі|зорак}","{0} {0:star|stars}"],
+        "{0} из {1}": ["{0} з {1}","{0} of {1}"],
         "{0} ккал": ["{0} ккал","{0} kcal"],
         "{0} км": ["{0} км","{0} km"],
         "{0} мест": ["{0} {0:месца|месцы|месцаў}","{0} {0:place|places}"],
@@ -22559,6 +22516,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "{0} мин": ["{0} хв","{0} min"],
         "{0} мл": ["{0} мл","{0} ml"],
         "{0} нигири: лосось, тунец, угорь, креветка, авокадо": ["{0} нігіры: ласось, тунец, вугор, крэветка, авакада","{0} nigiri: salmon, tuna, eel, shrimp, avocado"],
+        "{0} новое": ["{0} новае","{0} new"],
+        "{0} новых": ["{0} новых","{0} new"],
         "{0} отзыв": ["{0} {0:водгук|водгукі|водгукаў}","{0} {0:review|reviews}"],
         "{0} отзыв ›": ["{0} {0:водгук|водгукі|водгукаў} ›","{0} {0:review|reviews} ›"],
         "{0} отзыва": ["{0} {0:водгук|водгукі|водгукаў}","{0} {0:review|reviews}"],
@@ -22589,19 +22548,44 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "{0}. Оплата": ["{0}. Аплата","{0}. Payment"],
         "{0}% навынос": ["{0}% на вынас","{0}% takeaway"],
         "{s} в заказе": ["{s} у замове","{s} in your order"],
+        "{s} добавлена — теперь она основная": ["{s} дададзена — цяпер яна асноўная","{s} added — now your primary card"],
         "{s} подтвердил заказ №{0}": ["{s} пацвердзіў замову №{0}","{s} confirmed order #{0}"],
+        "{s} применён к заказу: −{0}%": ["{s} прыменены да замовы: −{0}%","{s} applied to order: −{0}%"],
+        "{s} применится к следующему заказу": ["{s} прыменіцца да наступнай замовы","{s} will apply to your next order"],
+        "{s} удалена": ["{s} выдалена","{s} removed"],
+        "×2 балла": ["×2 балы","2× points"],
+        "×2 в приложении": ["×2 у дадатку","2× in the app"],
+        "×2 за заказ в приложении": ["×2 за замову ў дадатку","2× points in the app"],
+        "×2 clever-баллов за каждый заказ": ["×2 clever-балаў за кожную замову","2× clever points on every order"],
         "~{0} ккал": ["~{0} ккал","~{0} kcal"],
-        "−30%\nна комбо": ["−30%\nна комба","−30%\non combos"],
-        "−30% в приложении": ["−30% у дадатку","−30% in the app"],
+        "−{0}% кофе + выпечка": ["−{0}% кава + выпечка","−{0}% coffee + pastry"],
+        "−{0}% на бургеры": ["−{0}% на бургеры","−{0}% on burgers"],
+        "−{0}% на гастро-роллы": ["−{0}% на гастра-ролы","−{0}% on gastro rolls"],
+        "−{0}% на гриль": ["−{0}% на грыль","−{0}% on grill"],
+        "−{0}% на донеры": ["−{0}% на донеры","−{0}% on doners"],
         "−{0}% на завтраки": ["−{0}% на сняданкі","−{0}% on breakfasts"],
         "−{0}% на комбо": ["−{0}% на комба","−{0}% on combos"],
+        "−{0}% на обед": ["−{0}% на абед","−{0}% on lunch"],
         "−{0}% на обеды": ["−{0}% на абеды","−{0}% on lunches"],
+        "−{0}% на пасту": ["−{0}% на пасту","−{0}% on pasta"],
+        "−{0}% на пиццу": ["−{0}% на піцу","−{0}% on pizza"],
+        "−{0}% на плов": ["−{0}% на плоў","−{0}% on plov"],
         "−{0}% на сеты": ["−{0}% на сэты","−{0}% on sets"],
+        "−{0}% на супы": ["−{0}% на супы","−{0}% on soups"],
         "−{0}% на шашлык": ["−{0}% на шашлык","−{0}% on shashlik"],
         "−{0}% навынос": ["−{0}% на вынас","−{0}% takeaway"],
+        "−30%\nна комбо": ["−30%\nна комба","−30%\non combos"],
+        "−30% в приложении": ["−30% у дадатку","−30% in the app"],
         "★ 4,9 · на электробайке": ["★ 4,9 · на электрабайку","★ 4.9 · on e-bike"],
         "📍 ул. Свердлова, 22": ["📍 вул. Свярдлова, 22","📍 Sverdlova St, 22"],
         "🔥 Акции": ["🔥 Акцыі","🔥 Deals"],
+        "0 ⃅ от {0}": ["0 ⃅ ад {0}","0 ⃅ from {0}"],
+        "1 балл = 1 копейка. Списывайте до 30% заказа.": ["1 бал = 1 капейка. Спісвайце да 30% замовы.","1 point = 1 kopeck. Spend up to 30% of your order."],
+        "2-я пицца −{0}%": ["2-я піца −{0}%","2nd pizza −{0}%"],
+        "3 цифры": ["3 лічбы","3 digits"],
+        "3,3 тыс. отзывов": ["3,3 тыс. водгукаў","3.3k reviews"],
+        "30 см · Классический": ["30 см · Класічны","30 cm · Classic"],
+        "50–60 мин · бесплатно от 100 ⃅": ["50–60 хв · бясплатна ад 100 ⃅","50–60 min · free from 100 ⃅"],
         "а сейчас": ["а зараз","and now"],
         "авг": ["жн","Aug"],
         "Август": ["Жнівень","August"],
@@ -22612,16 +22596,22 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Администратор — ООО «КартэБай», владелец платформы clever.by. Ретейлер — заведение, которое готовит и продаёт блюда. Участник — вы.": ["Адміністратар — ТАА «КартэБай», уладальнік платформы clever.by. Рытэйлер — заклад, які гатуе і прадае стравы. Удзельнік — вы.","The Administrator is KarteBay LLC, owner of the clever.by platform. The Retailer is the restaurant that cooks and sells the dishes. The Participant is you."],
         "Адрес": ["Адрас","Address"],
         "Адрес доставки": ["Адрас дастаўкі","Delivery address"],
+        "Адрес и оплата": ["Адрас і аплата","Address & payment"],
         "адрес не указан": ["адрас не пазначаны","no address set"],
         "Адрес сохранён": ["Адрас захаваны","Address saved"],
+        "Адрес сохранён: {s}": ["Адрас захаваны: {s}","Address saved: {s}"],
         "Адрес указан правильно?": ["Адрас пазначаны правільна?","Is the address correct?"],
+        "Адрес: {s}": ["Адрас: {s}","Address: {s}"],
         "Адреса": ["Адрасы","Addresses"],
         "адресов пока нет": ["адрасоў пакуль няма","no addresses yet"],
         "Акции": ["Акцыі","Deals"],
         "Акция": ["Акцыя","Offer"],
         "Акция посчитается в корзине сама.": ["Акцыя палічыцца ў кошыку сама.","The offer is applied in the cart automatically."],
         "Алеся Г.": ["Алеся Г.","Alesya G."],
+        "Альфа-Банк": ["Альфа-Банк","Alfa-Bank"],
+        "Альфа-Банк · чек пришёл на почту": ["Альфа-Банк · чэк прыйшоў на пошту","Alfa-Bank · receipt sent by email"],
         "Американо": ["Амерыкана","Americano"],
+        "Ананас": ["Ананас","Pineapple"],
         "Анастасия В.": ["Анастасія В.","Anastasia V."],
         "Андрей Н.": ["Андрэй Н.","Andrey N."],
         "Анна К.": ["Ганна К.","Anna K."],
@@ -22629,6 +22619,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Апрель": ["Красавік","April"],
         "Апрель {0}": ["Красавік {0}","April {0}"],
         "апреля": ["красавіка","April"],
+        "Арахис": ["Арахіс","Peanuts"],
         "Армения": ["Арменія","Armenia"],
         "Артём": ["Арцём","Artyom"],
         "Артём Е.": ["Арцём Е.","Artyom Ye."],
@@ -22640,33 +22631,53 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Барановичи": ["Баранавічы","Baranovichi"],
         "Барань": ["Барань","Baran"],
         "Барбекю": ["Барбекю","Barbecue"],
+        "Без ананаса": ["Без ананаса","No pineapple"],
+        "Без арахиса": ["Без арахісу","No peanuts"],
+        "Без болгарского перца": ["Без балгарскага перцу","No bell pepper"],
         "Без глютена": ["Без глютэну","Gluten-free"],
+        "Без грибов": ["Без грыбоў","No mushrooms"],
+        "Без зелёного лука": ["Без зялёнай цыбулі","No green onion"],
+        "Без имбиря": ["Без імбіру","No ginger"],
+        "Без кукурузы": ["Без кукурузы","No corn"],
+        "Без кунжута": ["Без кунжуту","No sesame"],
+        "Без лука фри": ["Без смажанай цыбулі","No crispy onion"],
+        "Без огурца": ["Без агурка","No cucumber"],
+        "Без острого": ["Без вострага","Not spicy"],
         "Без сдачи": ["Без рэшты","No change"],
+        "Без тофу": ["Без тофу","No tofu"],
+        "Без яйца": ["Без яйка","No egg"],
         "бекон": ["бекон","bacon"],
         "Бекон": ["Бекон","Bacon"],
         "Беларусь": ["Беларусь","Belarus"],
+        "Белкарт": ["Белкарт","Belkart"],
+        "БЕЛКАРТ": ["БЕЛКАРТ","BELKART"],
         "Белки": ["Бялкі","Protein"],
         "Белоозёрск": ["Белаазёрск","Beloozersk"],
         "Белоозёрске": ["Белаазёрску","Beloozersk"],
         "Берёза": ["Бяроза","Bereza"],
         "Берёзе": ["Бярозе","Bereza"],
         "Берёзу": ["Бярозу","Bereza"],
+        "бесплатная доставка": ["бясплатная дастаўка","free delivery"],
         "Бесплатная доставка": ["Бясплатная дастаўка","Free delivery"],
         "бесплатно": ["бясплатна","free"],
         "Бесплатно": ["Бясплатна","Free"],
         "Бесплатно от": ["Бясплатна ад","Free from"],
+        "бесплатно от {0} ⃅": ["бясплатна ад {0} ⃅","free from {0} ⃅"],
         "Биф Бургер XL": ["Біф Бургер XL","Beef Burger XL"],
         "Биф Тейсти XL": ["Біф Тэйсці XL","Beef Tasty XL"],
         "Блинчики с творогом": ["Бліны з тварагом","Crepes with cottage cheese"],
         "Блюда": ["Стравы","Dishes"],
         "Блюда и рестораны": ["Стравы і рэстараны","Dishes and restaurants"],
+        "Блюда, заведения, кухни": ["Стравы, установы, кухні","Dishes, restaurants, cuisines"],
         "Блюдо": ["Страва","Dish"],
+        "Блюдо\nв подарок": ["Страва\nў падарунак","Free\ndish"],
         "Блюдо в подарок": ["Страва ў падарунак","Free dish"],
         "Блюдо в подарок при заказе от {0} ⃅": ["Страва ў падарунак пры замове ад {0} ⃅","Free dish on orders over {0} ⃅"],
         "Блюдо из раздела «{q0}» и блюдо из раздела «{q1}»": ["Страва з раздзела «{q0}» і страва з раздзела «{q1}»","A dish from «{q0}» and a dish from «{q1}»"],
         "Блюдо из раздела «{q0}» и блюдо из раздела «{q1}» вместе — скидка {0}% на эту пару.": ["Страва з раздзела «{q0}» і страва з раздзела «{q1}» разам — зніжка {0}% на гэтую пару.","A dish from «{q0}» plus a dish from «{q1}» — {0}% off the pair."],
         "Бобруйск": ["Бабруйск","Bobruisk"],
         "Бобруйске": ["Бабруйску","Bobruisk"],
+        "Бобы эдамаме": ["Бабы эдамаме","Edamame"],
         "Больше": ["Больш","More"],
         "Бонусы": ["Бонусы","Bonus"],
         "Бонусы: {0} {1} баллов": ["Бонусы: {0} {1} балаў","Bonus: {0} {1} points"],
@@ -22682,18 +22693,23 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Браузер не умеет показывать карту": ["Браўзер не ўмее паказваць карту","Your browser can’t show the map"],
         "Брест": ["Брэст","Brest"],
         "Бресте": ["Брэсце","Brest"],
+        "Брокколи": ["Брокалі","Broccoli"],
         "Будет готово через {0} минут": ["Будзе гатова праз {0} хвілін","Ready in {0} minutes"],
         "Букет «Нежность»": ["Букет «Пяшчота»","«Tenderness» bouquet"],
         "Букет меньше, чем на фото": ["Букет меншы, чым на фота","The bouquet is smaller than in the photo"],
         "Букеты": ["Букеты","Bouquets"],
         "бургер": ["бургер","burger"],
         "Бургеры": ["Бургеры","Burgers"],
+        "Бургеры −{0}%": ["Бургеры −{0}%","Burgers −{0}%"],
+        "Бургеры и стритфуд": ["Бургеры і стрытфуд","Burgers & street food"],
         "Быстро завяли": ["Хутка завялі","Wilted quickly"],
+        "Быстрый заказ в пару тапов": ["Хуткая замова ў пару дотыкаў","Fast order in a couple of taps"],
         "Быхов": ["Быхаў","Bykhov"],
         "Быхове": ["Быхаве","Bykhov"],
         "В {c0} сохранённых адресов пока нет. Найдите улицу и дом через поиск выше или подвиньте метку к дому.": ["У {c0} захаваных адрасоў пакуль няма. Знайдзіце вуліцу і дом праз пошук вышэй або перасуньце метку да дома.","No saved addresses in {c0} yet. Find the street and house via search above or move the pin to the building."],
         "В выходные и после {0}:{1} скидки нет": ["У выхадныя і пасля {0}:{1} зніжкі няма","No discount on weekends or after {0}:{1}"],
         "В других городах": ["У іншых гарадах","In other cities"],
+        "В заведение": ["Ва ўстанову","Open restaurant"],
         "В заказе пока ничего нет": ["У замове пакуль нічога няма","Nothing in your order yet"],
         "В заказе пока пусто": ["У замове пакуль пуста","Your order is empty"],
         "В заказе уже блюда из «{q0}»": ["У замове ўжо стравы з «{q0}»","Your order already has dishes from «{q0}»"],
@@ -22701,6 +22717,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "В избранном": ["У абраным","In favorites"],
         "В корзине заказ из «{q0}»": ["У кошыку замова з «{q0}»","Your cart has an order from «{q0}»"],
         "В корзине заказ из другого заведения": ["У кошыку заказ з іншай установы","Your cart has an order from another place"],
+        "В корзину": ["У кошык","To cart"],
         "В пары идут самые дорогие блюда": ["У пары ідуць самыя дарагія стравы","The most expensive dishes are paired first"],
         "в подарок": ["у падарунак","free"],
         "В подарок к заказу от {0} ⃅.": ["У падарунак да замовы ад {0} ⃅.","Free with orders over {0} ⃅."],
@@ -22708,11 +22725,13 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "В подарок к любому заказу.": ["У падарунак да любой замовы.","Free with any order."],
         "В порции": ["У порцыі","Per serving"],
         "В порции ~{0} ккал": ["У порцыі ~{0} ккал","~{0} kcal per serving"],
+        "В приложении ещё быстрее и выгоднее": ["У дадатку яшчэ хутчэй і выгадней","Even faster & more rewarding in the app"],
         "В прототипе выход не работает — вы всегда Артём": ["У прататыпе выхад не працуе — вы заўсёды Арцём","Logging out doesn’t work in the prototype — you’re always Artyom"],
         "В прототипе код из СМС — 0505": ["У прататыпе код з СМС — 0505","In the prototype, the SMS code is 0505"],
         "В прототипе этот раздел не раскрыт": ["У прататыпе гэты раздзел яшчэ не зроблены","This section isn’t built in the prototype"],
         "в пути": ["у дарозе","on the way"],
         "В пути": ["У дарозе","On the way"],
+        "В центре Минска теперь возят и велокурьеры": ["У цэнтры Мінска цяпер возяць і велакур’еры","Bike couriers now deliver in central Minsk"],
         "Вариант": ["Варыянт","Option"],
         "Ваш город": ["Ваш горад","Your city"],
         "Ваш заказ": ["Ваша замова","Your order"],
@@ -22726,8 +22745,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Вегги": ["Вегі","Veggie"],
         "Велокурьер": ["Велакур’ер","Bike courier"],
         "Велокурьер ·": ["Велакур’ер ·","Bike courier ·"],
+        "Велокурьеры не стоят в пробках: в центре заказ приезжает в среднем на 7 минут раньше. Значок курьера — у заведений, которые возят партнёры Clever.by.": ["Велакур’еры не стаяць у корках: у цэнтры замова прыязджае ў сярэднім на 7 хвілін раней. Значок кур’ера — ва ўстаноў, якія возяць партнёры Clever.by.","Bike couriers skip traffic jams: orders in central Minsk arrive 7 minutes faster on average. Look for the courier badge on partner restaurants."],
         "Венские вафли": ["Венскія вафлі","Viennese waffles"],
         "Верните блюдо или добавьте новое": ["Вярніце страву або дадайце новую","Restore a dish or add a new one"],
+        "Вернули": ["Вярнулі","Refunded"],
         "Вернуть": ["Вярнуць","Restore"],
         "Вернуть деньги": ["Вярнуць грошы","Get a refund"],
         "Ветка": ["Ветка","Vetka"],
@@ -22746,6 +22767,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Владислав Г.": ["Уладзіслаў Г.","Vladislav G."],
         "Возврат приходит на карту за {0}–{1} дня. Укажите номер заказа, и я оформлю его прямо сейчас.": ["Вяртанне прыходзіць на картку за {0}–{1} дні. Пакажыце нумар замовы, і я аформлю яго адразу.","Refunds reach your card in {0}–{1} days. Give me the order number and I’ll process it right now."],
         "Войдите в профиль": ["Увайдзіце ў профіль","Sign in to your profile"],
+        "Войти": ["Увайсці","Sign in"],
+        "Войти по номеру телефона": ["Увайсці па нумары тэлефона","Sign in with phone number"],
         "Волковыск": ["Ваўкавыск","Volkovysk"],
         "Волковыске": ["Ваўкавыску","Volkovysk"],
         "Вперёд": ["Наперад","Next"],
@@ -22757,8 +22780,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Все": ["Усе","All"],
         "Все блюда убраны": ["Усе стравы прыбраныя","All dishes removed"],
         "Всё было быстро и вкусно. Большое спасибо!": ["Усё было хутка і смачна. Вялікі дзякуй!","Everything was fast and tasty. Thanks a lot!"],
+        "Всё в заказ": ["Усё ў замову","Add all to order"],
         "Все города": ["Усе гарады","All cities"],
         "Все заказы": ["Усе замовы","All orders"],
+        "Всё заполнено — спасибо!": ["Усё запоўнена — дзякуй!","All set — thank you!"],
         "Всё зачеркнули — можно вернуть": ["Усё закрэслілі — можна вярнуць","All crossed out — you can restore"],
         "Все страны": ["Усе краіны","All countries"],
         "Всё супер, очень вкусно! Кантри с крем-чиз бортом теперь наша любимая.": ["Усё супер, вельмі смачна! Кантры з крэм-сырным бортам цяпер наша любімая.","All great, very tasty! Country with the cream cheese crust is now our favorite."],
@@ -22769,31 +22794,21 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Вторая пицца −{0}%": ["Другая піца −{0}%","Second pizza −{0}%"],
         "Вторая пицца −{0}% — по будням до {1}:{2}": ["Другая піца −{0}% — па буднях да {1}:{2}","Second pizza −{0}% — weekdays before {1}:{2}"],
         "вчера": ["учора","yesterday"],
+        "Вчера": ["Учора","Yesterday"],
+        "Вы вышли": ["Вы выйшлі","Signed out"],
         "Вы заказывали {0} раз": ["Вы замаўлялі {0} {0:раз|разы|разоў}","You’ve ordered it {0} {0:time|times}"],
         "Вы заказывали {0} раза": ["Вы замаўлялі {0} {0:раз|разы|разоў}","You’ve ordered it {0} {0:time|times}"],
+        "Вы искали": ["Вы шукалі","Recent searches"],
         "Выберите адрес в {c0}, и заказ можно будет оформить.": ["Выберыце адрас у {c0}, і замову можна будзе аформіць.","Choose an address in {c0} to place the order."],
         "выберите, затем укажите дом": ["выберыце, потым пакажыце дом","choose, then enter the house"],
         "выбрано {0}": ["абрана {0}","{0} selected"],
-        "Жду звонка": ["Чакаю званка","Request a callback"],
-        "Заказы и предзаказы на сайте и в мобильном приложении принимаются круглосуточно": ["Замовы і перадзамовы на сайце і ў мабільным дадатку прымаюцца кругласутачна","Orders and pre-orders on the website and mobile app are accepted 24/7"],
-        "Заявка принята": ["Заяўка прынята","Request received"],
-        "На связи": ["На сувязі","Online"],
-        "Оля · отвечаем за 2 мин": ["Оля · адказваем за 2 хв","Olya · replies in 2 min"],
-        "Перезвоним в течение 2 минут": ["Ператэлефануем на працягу 2 хвілін","We’ll call back within 2 minutes"],
-        "Перезвоним за 2 минуты": ["Ператэлефануем за 2 хвіліны","We’ll call back in 2 minutes"],
-        "Пн–Вс": ["Пн–Нд","Mon–Sun"],
-        "Поможем с заказом, доставкой или оплатой": ["Дапаможам з замовай, дастаўкай або аплатай","We’ll help with your order, delivery, or payment"],
-        "Скопировано": ["Скапіявана","Copied"],
-        "Скопировать номер": ["Скапіяваць нумар","Copy number"],
-        "Служба поддержки": ["Служба падтрымкі","Customer support"],
-        "убрано {0}": ["прыбрана {0}","{0} removed"],
-        "Убрать из состава": ["Прыбраць са складу","Remove ingredients"],
-        "Дополнительно": ["Дадаткова","Extras"],
-        "Начинка": ["Начынка","Toppings"],
         "Выбрано: {0}": ["Абрана: {0}","Selected: {0}"],
         "выбрать время": ["выбраць час","pick a time"],
+        "Выйти": ["Выйсці","Sign out"],
         "Выйти из аккаунта": ["Выйсці з акаўнта","Log out"],
         "г": ["г","g"],
+        "г. {c0}": ["г. {c0}","{c0}"],
+        "Гастро-роллы −{0}%": ["Гастра-ролы −{0}%","Gastro rolls −{0}%"],
         "Где забрать": ["Дзе забраць","Where to pick up"],
         "Где мой заказ?": ["Дзе мая замова?","Where’s my order?"],
         "Германия": ["Германія","Germany"],
@@ -22802,6 +22817,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Глубокое": ["Глыбокае","Glubokoye"],
         "Глубоком": ["Глыбокім","Glubokoye"],
         "Глютен": ["Глютэн","Gluten"],
+        "Говядина": ["Ялавічына","Beef"],
+        "Говядина · соус гриль": ["Ялавічына · соус грыль","Beef · grill sauce"],
         "Говядина и свинина, тонкое тесто ручной лепки, сметана": ["Ялавічына і свініна, тонкае цеста ручной лепкі, смятана","Beef and pork, thin hand-made dough, sour cream"],
         "Говяжий стейк средней прожарки, соус из белых грибов, овощи гриль": ["Ялавічны стэйк сярэдняй прасмажкі, соус з белых грыбоў, гародніна грыль","Medium beef steak, porcini sauce, grilled vegetables"],
         "Говяжья котлета, бекон, сыр, томаты, салат, соус тейсти": ["Ялавічная катлета, бекон, сыр, таматы, салата, соус тэйсці","Beef patty, bacon, cheese, tomatoes, lettuce, tasty sauce"],
@@ -22820,14 +22837,18 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "готово через {0} минут": ["гатова праз {0} хвілін","ready in {0} min"],
         "Готово, вы не робот": ["Гатова, вы не робат","Done, you’re human"],
         "Готово: напишем, когда курьер подъедет": ["Гатова: напішам, калі кур’ер пад’едзе","Done: we’ll message you when the courier arrives"],
+        "Гриб муэр": ["Грыб муэр","Wood ear mushroom"],
         "Грибы": ["Грыбы","Mushrooms"],
         "Гриль": ["Грыль","Grill"],
+        "Гриль −{0}%": ["Грыль −{0}%","Grill −{0}%"],
         "Гродно": ["Гродна","Grodno"],
         "Грузия": ["Грузія","Georgia"],
         "Да, верно": ["Так, правільна","Yes, correct"],
         "Давай закажем?": ["Давай замовім?","Shall we order?"],
         "Далее": ["Далей","Next"],
+        "Дарим −{0}% на выходные": ["Дорым −{0}% на выхадныя","Enjoy −{0}% off this weekend"],
         "Дата": ["Дата","Date"],
+        "Дача": ["Дача","Country house"],
         "Две пиццы и напиток до {0} {m0}": ["Дзве піцы і напой да {0} {m0}","Two pizzas and a drink until {0} {m0}"],
         "Двойная говяжья котлета, чеддер, соленья, лук, соус бургер": ["Падвойная ялавічная катлета, чэдэр, саленні, цыбуля, соус бургер","Double beef patty, cheddar, pickles, onion, burger sauce"],
         "Дедлайн?|А обед?": ["Дэдлайн?|А абед?","Deadline?|What about lunch?"],
@@ -22853,36 +22874,51 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "до": ["да","until"],
         "до {0} {m0}": ["да {0} {m0}","until {0} {m0}"],
         "До {0} мин": ["Да {0} хв","Under {0} min"],
+        "до {0}/{1}": ["да {0}/{1}","exp. {0}/{1}"],
         "Добавили в избранное": ["Дадалі ў абранае","Added to favorites"],
         "Добавить": ["Дадаць","Add"],
+        "Добавить «{q0}»": ["Дадаць «{q0}»","Add «{q0}»"],
         "Добавить {s}": ["Дадаць {s}","Add {s}"],
         "Добавить ещё": ["Дадаць яшчэ","Add more"],
         "Добавить ещё, сейчас {0}": ["Дадаць яшчэ, зараз {0}","Add more, now {0}"],
         "Добавить к заказу?": ["Дадаць да замовы?","Add to your order?"],
+        "Добавить карту": ["Дадаць карту","Add card"],
         "Добавить порцию": ["Дадаць порцыю","Add portion"],
         "Добавить фото": ["Дадаць фота","Add photo"],
         "Добавки": ["Дадаткі","Add-ons"],
+        "Добавлено": ["Дададзена","Added"],
         "Добавьте ещё что-нибудь — доставка подешевеет": ["Дадайце яшчэ што-небудзь — дастаўка патаннее","Add a little more — delivery gets cheaper"],
         "Доброе|утро!": ["Добрай|раніцы!","Good|morning!"],
+        "Дом": ["Дом","Home"],
         "Дом папочки": ["Дом папочки","Dom Papochki"],
         "Дом папочки. Пироги": ["Дом папочки. Пірагі","Dom Papochki. Pies"],
         "Домашняя": ["Хатняя","Home cooking"],
         "Доминос": ["Даміноз","Domino’s"],
         "Доминос пицца": ["Даміноз піца","Domino’s Pizza"],
+        "Доминос пицца, №{0}. Как вам? Оценка займёт секунду": ["Домінас піца, №{0}. Як вам? Ацэнка зойме секунду","Domino’s Pizza, #{0}. How was it? Rating takes a second"],
         "Домой?|Ужин|догонит.": ["Дадому?|Вячэра|дагоніць.","Heading home?|Dinner|will catch up."],
         "Домофон, калитка, цвет крыши…": ["Дамафон, брамка, колер даху…","Intercom, gate, roof color…"],
         "Домофон, ориентир": ["Дамафон, арыенцір","Intercom, landmark"],
+        "Донеры −{0}%": ["Донеры −{0}%","Doners −{0}%"],
+        "Дополнительно": ["Дадаткова","Extras"],
+        "Доставили": ["Даставілі","Delivered"],
         "Доставим близким — даже если вы в другой стране. Укажите, кому передать": ["Даставім блізкім — нават калі вы ў іншай краіне. Пакажыце, каму перадаць","We’ll deliver to your loved ones — even if you’re abroad. Tell us who it’s for"],
         "Доставить сюда": ["Даставіць сюды","Deliver here"],
         "доставка": ["дастаўка","delivery"],
         "Доставка": ["Дастаўка","Delivery"],
+        "ДОСТАВКА": ["ДАСТАЎКА","DELIVERY"],
+        "Доставка\n0 ⃅": ["Дастаўка\n0 ⃅","Delivery\n0 ⃅"],
+        "Доставка · Минск": ["Дастаўка · Мінск","Delivery · Minsk"],
         "Доставка {0} ⃅": ["Дастаўка {0} ⃅","Delivery {0} ⃅"],
+        "доставка 0 ⃅": ["дастаўка 0 ⃅","free delivery"],
         "Доставка бесплатная": ["Дастаўка бясплатная","Free delivery"],
         "доставка бесплатно": ["дастаўка бясплатна","free delivery"],
         "Доставка бесплатно от": ["Дастаўка бясплатна ад","Free delivery from"],
+        "Доставка бесплатно от {0} руб.": ["Дастаўка бясплатна ад {0} руб.","Free delivery from {0} BYN"],
         "Доставка бесплатно при заказе от {0} ⃅.": ["Дастаўка бясплатна пры замове ад {0} ⃅.","Free delivery on orders over {0} ⃅."],
         "Доставка еды": ["Дастаўка ежы","Food delivery"],
         "доставка за {0} мин": ["дастаўка за {0} хв","delivered in {0} min"],
+        "Доставка из «{q0}» — бесплатно": ["Дастаўка з «{q0}» — бясплатна","Delivery from «{q0}» — free"],
         "доставка из {0} заведений Беларуси": ["дастаўка з {0} закладаў Беларусі","delivery from {0} places across Belarus"],
         "Доставка плавно дешевеет с каждым рублём — от {0} ⃅ до нуля": ["Дастаўка плаўна танее з кожным рублём — ад {0} ⃅ да нуля","Delivery gets cheaper with every ruble — from {0} ⃅ down to zero"],
         "Доставка уже бесплатно": ["Дастаўка ўжо бясплатна","Delivery is already free"],
@@ -22905,10 +22941,13 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Ещё {0} ⃅ — и соус к шашлыку в подарок": ["Яшчэ {0} ⃅ — і соус да шашлыку ў падарунак","{0} ⃅ more for a free shashlik sauce"],
         "Ещё {0} ⃅ — и торт «Радуга» в подарок": ["Яшчэ {0} ⃅ — і торт «Вясёлка» ў падарунак","{0} ⃅ more for a free rainbow cake"],
         "Ещё на": ["Яшчэ на","Just"],
+        "Жду звонка": ["Чакаю званка","Request a callback"],
         "Жиры": ["Тлушчы","Fat"],
         "Жлобин": ["Жлобін","Zhlobin"],
         "Жлобине": ["Жлобіне","Zhlobin"],
         "Жодино": ["Жодзіна","Zhodino"],
+        "за {0} мин": ["за {0} хв","in {0} min"],
+        "за каждый заказ": ["за кожную замову","on every order"],
         "За такую цену маловато": ["За такую цану малавата","Too little for the price"],
         "За этот заказ начислим {0} балл.": ["За гэтую замову налічым {0} {0:бал|балы|балаў}.","You’ll get {0} {0:point|points} for this order."],
         "За этот заказ начислим {0} балла.": ["За гэтую замову налічым {0} {0:бал|балы|балаў}.","You’ll get {0} {0:point|points} for this order."],
@@ -22916,11 +22955,13 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Заберёт другой человек?": ["Забярэ іншы чалавек?","Someone else picking up?"],
         "Заберёте здесь": ["Забераце тут","Pick up here"],
         "Заберу сам": ["Забяру сам","Pickup"],
+        "Забрали": ["Забралі","Picked up"],
         "Заведение": ["Установа","Venue"],
         "Заведения": ["Заклады","Restaurants"],
         "завтра": ["заўтра","tomorrow"],
         "Завтра": ["Заўтра","Tomorrow"],
         "завтра, сб": ["заўтра, сб","tomorrow, Sat"],
+        "завтрак": ["сняданак","breakfast"],
         "Завтрак?|Мы рядом.": ["Сняданак?|Мы побач.","Breakfast?|We’re close."],
         "Завтраки": ["Сняданкі","Breakfast"],
         "Завтраки −{0}%": ["Сняданкі −{0}%","Breakfast −{0}%"],
@@ -22929,6 +22970,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Заказ": ["Замова","Order"],
         "Заказ для другого человека?": ["Замова для іншага чалавека?","Ordering for someone else?"],
         "Заказ доставит партнёр Clever.by.": ["Замову даставіць партнёр Clever.by.","Delivered by a Clever.by partner."],
+        "Заказ доставлен": ["Замова дастаўлена","Order delivered"],
         "заказ от": ["замова ад","order from"],
         "Заказ от": ["Замова ад","Order from"],
         "заказ от {0} ⃅": ["замова ад {0} ⃅","min. order {0} ⃅"],
@@ -22941,21 +22983,32 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Заказать из двух мест сразу нельзя.": ["Замовіць з двух месцаў адразу нельга.","You can’t order from two places at once."],
         "Заказать снова": ["Замовіць зноў","Order again"],
         "Заказы": ["Замовы","Orders"],
+        "Заказы и предзаказы на сайте и в мобильном приложении принимаются круглосуточно": ["Замовы і перадзамовы на сайце і ў мабільным дадатку прымаюцца кругласутачна","Orders and pre-orders on the website and mobile app are accepted 24/7"],
         "заказывали {0} раз": ["замаўлялі {0} {0:раз|разы|разоў}","ordered {0} {0:time|times}"],
         "заказывали {0} раза": ["замаўлялі {0} {0:раз|разы|разоў}","ordered {0} {0:time|times}"],
+        "Закрыто": ["Зачынена","Closed"],
+        "Закрыто до {0}:{1}": ["Зачынена да {0}:{1}","Closed until {0}:{1}"],
         "Закрыть": ["Закрыць","Close"],
         "Закуски": ["Закускі","Snacks"],
         "Заменить фото": ["Замяніць фота","Change photo"],
         "Запечённый лосось, рис, эдамаме, кукуруза, краснокочанная капуста, яйцо": ["Запечаны ласось, рыс, эдамамэ, кукуруза, чырвонакачанная капуста, яйка","Baked salmon, rice, edamame, corn, red cabbage, egg"],
         "Заполните профиль": ["Запоўніце профіль","Complete your profile"],
+        "Запоминать карты": ["Запамінаць карты","Remember cards"],
+        "Запомните карту при оформлении — следующий заказ займёт два касания": ["Запомніце карту пры афармленні — наступная замова зойме два дотыкі","Save your card at checkout — your next order will take two taps"],
         "Запомнить карту": ["Запомніць картку","Save card"],
         "Заставка clever.by": ["Застаўка clever.by","clever.by splash"],
+        "Заставка clever.by: {s}": ["Застаўка clever.by: {s}","clever.by splash screen: {s}"],
         "Защита": ["Ахова","Protected by"],
+        "Заявка принята": ["Заяўка прынята","Request received"],
+        "Здесь будет любимое": ["Тут будзе любімае","Your favorites will be here"],
+        "Здесь будут любимые блюда": ["Тут будуць любімыя стравы","Your favorite dishes will be here"],
+        "Здесь будут любимые заведения": ["Тут будуць любімыя ўстановы","Your favorite places will be here"],
         "Здесь, на карте": ["Тут, на карце","Here on the map"],
         "Здравствуйте, Артём! Я Оля из поддержки clever.by. Чем помочь?": ["Добры дзень, Арцём! Я Оля з падтрымкі clever.by. Чым дапамагчы?","Hello, Artyom! I’m Olya from clever.by support. How can I help?"],
         "Зелёная зона": ["Зялёная зона","Green zone"],
         "Зови|друзей!": ["Кліч|сяброў!","Call|your friends!"],
         "Зона доставки": ["Зона дастаўкі","Delivery area"],
+        "и доставка будет бесплатной": ["і дастаўка будзе бясплатнай","for free delivery"],
         "И ещё": ["І яшчэ","And"],
         "и ещё {0}": ["і яшчэ {0}","and {0} more"],
         "Ивацевичах": ["Івацэвічах","Ivatsevichi"],
@@ -22967,10 +23020,14 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Изменить": ["Змяніць","Change"],
         "Изменить адрес": ["Змяніць адрас","Change address"],
         "Изменить номер телефона": ["Змяніць нумар тэлефона","Change phone number"],
+        "Изменить: {s}": ["Змяніць: {s}","Edit: {s}"],
         "Имя": ["Імя","Name"],
+        "Имя и фамилия на карте": ["Імя і прозвішча на карце","Cardholder name"],
         "Имя получателя": ["Імя атрымальніка","Recipient’s name"],
+        "ИМЯ ФАМИЛИЯ": ["ІМЯ ПРОЗВІШЧА","FULL NAME"],
         "Ирина Ж.": ["Ірына Ж.","Irina Zh."],
         "Ирина К.": ["Ірына К.","Irina K."],
+        "Истёк {0} {m0}": ["Скончыўся {0} {m0}","Expired {m0} {0}"],
         "Итого": ["Разам","Total"],
         "Ищем адрес…": ["Шукаем адрас…","Looking up the address…"],
         "июл": ["ліп","Jul"],
@@ -22990,22 +23047,29 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "К оплате": ["Да аплаты","To pay"],
         "К первому заказу от {0} ⃅": ["Да першай замовы ад {0} ⃅","With your first order over {0} ⃅"],
         "К ресторанам": ["Да рэстаранаў","To restaurants"],
+        "Каждая третья пицца — бесплатно": ["Кожная трэцяя піца — бясплатна","Every third pizza is free"],
         "Казахстан": ["Казахстан","Kazakhstan"],
         "Как вам блюда?": ["Як вам стравы?","How was the food?"],
         "Как вас зовут": ["Як вас завуць","Your name"],
         "Как к вам обращаться": ["Як да вас звяртацца","How should we call you"],
         "Как можно скорее": ["Як мага хутчэй","As soon as possible"],
         "Как получить": ["Як атрымаць","How to get it"],
+        "Какие заказы": ["Якія замовы","Order filter"],
+        "Какие уведомления": ["Якія апавяшчэнні","Notification filter"],
         "Калинковичах": ["Калінкавічах","Kalinkovichi"],
         "Калинковичи": ["Калінкавічы","Kalinkovichi"],
         "Каменец": ["Камянец","Kamenets"],
         "Каменце": ["Камянцы","Kamenets"],
         "Кантри": ["Кантры","Country"],
         "Кантри отличная. Манхеттен в этот раз была суховата.": ["Кантры выдатная. Манхэтэн гэтым разам была сухаватая.","Country is excellent. Manhattan was a bit dry this time."],
+        "Карта {s}": ["Карта {s}","Card {s}"],
+        "Карта не добавлена": ["Карта не дададзена","No card added"],
         "Карта не загрузилась. Проверьте интернет": ["Карта не загрузілася. Праверце інтэрнэт","The map didn’t load. Check your connection"],
         "Карта с точками": ["Карта з пунктамі","Map with points"],
+        "Картинки добавок — все 37 карточек в стиле сайта (пока только здесь, на сайте не включены)": ["Карцінкі дадаткаў — усе 37 картак у стылі сайта (пакуль толькі тут, на сайце не ўключаны)","Add-on pictures — all 37 cards in site style (preview only, not live on site yet)"],
         "Картой курьеру": ["Карткай кур’еру","Card to courier"],
         "Картой онлайн": ["Карткай анлайн","Card online"],
+        "Карты": ["Карты","Cards"],
         "Категории": ["Катэгорыі","Categories"],
         "Кв.": ["Кв.","Apt"],
         "кв. {0}": ["кв. {0}","apt {0}"],
@@ -23022,10 +23086,12 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Когда": ["Калі","When"],
         "Код «{q0}» не найден. Проверьте, нет ли опечатки.": ["Код «{q0}» не знойдзены. Праверце, ці няма памылкі.","Code «{q0}» not found. Check for typos."],
         "Код встанет в корзину, а заказ — на «{q0}»": ["Код з’явіцца ў кошыку, а замова — на «{q0}»","The code goes into your cart, and the order switches to «{q0}»"],
+        "Код из СМС": ["Код з СМС","SMS code"],
         "Код не для этого заведения": ["Код не для гэтай установы","Code isn’t valid here"],
         "Код страны": ["Код краіны","Country code"],
         "Кола {0}": ["Кола {0}","Cola {0} l"],
         "Кола {0} в подарок": ["Кола {0} у падарунак","Free cola {0} l"],
+        "Колбаски": ["Каўбаскі","Sausages"],
         "Комбо": ["Комба","Combo"],
         "Комбо −{0}%": ["Комба −{0}%","Combo −{0}%"],
         "Комментарий": ["Каментар","Comment"],
@@ -23035,31 +23101,44 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Константин Л.": ["Канстанцін Л.","Konstantin L."],
         "Контакты": ["Кантакты","Contacts"],
         "Конфиденциальность · Условия": ["Канфідэнцыяльнасць · Умовы","Privacy · Terms"],
+        "Копите баллы вдвое быстрее и списывайте до 30% заказа": ["Назапашвайце балы ўдвая хутчэй і спісвайце да 30% замовы","Earn points twice as fast and spend up to 30% per order"],
         "Корзина": ["Кошык","Cart"],
+        "Корзина: {0}, {1} ⃅. Открыть": ["Кошык: {0}, {1} ⃅. Адкрыць","Cart: {0}, {1} ⃅. Open"],
         "Коротко: вы заказываете у заведения, мы передаём заказ и следим, чтобы он доехал. Полный текст ниже.": ["Коратка: вы замаўляеце ў закладзе, мы перадаём замову і сочым, каб яна даехала. Поўны тэкст ніжэй.","In short: you order from the restaurant; we pass the order on and make sure it arrives. Full text below."],
+        "Кофе + выпечка — скидка −{0}%": ["Кава + выпечка — зніжка −{0}%","Coffee + pastry — {0}% off"],
+        "Кофе + выпечка −{0}%": ["Кава + выпечка −{0}%","Coffee + pastry −{0}%"],
+        "Красная зона": ["Чырвоная зона","Red zone"],
         "Красные розы, {0} шт": ["Чырвоныя ружы, {0} шт","Red roses, {0} pcs"],
         "красный лук": ["чырвоная цыбуля","red onion"],
         "Красный лук": ["Чырвоная цыбуля","Red onion"],
+        "Креветки": ["Крэветкі","Shrimp"],
         "Крем-суп из тыквы и моркови": ["Крэм-суп з гарбуза і морквы","Pumpkin & carrot cream soup"],
         "Крем-чиз борт": ["Борт з крэм-сырам","Cream cheese crust"],
         "Критика": ["Крытыка","Critical"],
+        "Крупнее": ["Буйней","Zoom in"],
         "Крылья острые": ["Крылцы вострыя","Spicy wings"],
         "Кто заберёт": ["Хто забярэ","Who’s picking up"],
         "Куда": ["Куды","Where"],
         "Куда доставить?": ["Куды даставіць?","Where to deliver?"],
+        "Кукуруза": ["Кукуруза","Sweet corn"],
         "Куриное бедро в хрустящей панировке, капустный салат, соус, огурчики": ["Курынае сцягно ў хрусткай паніроўцы, капусная салата, соус, агурочкі","Crispy breaded chicken thigh, coleslaw, sauce, pickles"],
         "Куриное филе, шампиньоны, моцарелла, сливочный соус": ["Курынае філе, шампіньёны, моцарэла, вяршковы соус","Chicken fillet, mushrooms, mozzarella, cream sauce"],
         "Куриные крылья в остром соусе баффало, соус блю чиз": ["Курыныя крылцы ў вострым соусе бафала, соус блю чыз","Chicken wings in hot buffalo sauce, blue cheese dip"],
+        "Куриный попкорн": ["Курыны папкорн","Popcorn chicken"],
+        "Курица": ["Курыца","Chicken"],
         "Курица, бекон, красный лук, соус барбекю": ["Курыца, бекон, чырвоная цыбуля, соус барбекю","Chicken, bacon, red onion, BBQ sauce"],
         "Курьер в пути": ["Кур’ер у дарозе","Courier on the way"],
+        "Курьер на карте онлайн": ["Кур’ер на карце анлайн","Live courier on the map"],
         "Курьер позвонит ему, чек и статус — вам": ["Кур’ер патэлефануе яму, чэк і статус — вам","The courier calls them, you get the receipt"],
         "Курьер позвонит ему, чек и статус — вам ·": ["Кур’ер патэлефануе яму, чэк і статус — вам ·","The courier calls them, you get the receipt ·"],
         "Курьер привезёт сдачу": ["Кур’ер прывязе рэшту","Courier brings change"],
         "Курьер у двери": ["Кур’ер ля дзвярэй","Courier at the door"],
+        "Курьер уже в пути": ["Кур’ер ужо ў дарозе","Courier is on the way"],
         "Курьер уже едет": ["Кур’ер ужо едзе","The courier is on the way"],
         "Курьер: идёт или бежит": ["Кур’ер: ідзе ці бяжыць","Courier: walking or running"],
         "Курьеру": ["Кур’еру","Courier"],
         "Кустовые розы, эустома и эвкалипт в бумаге": ["Кустовыя ружы, эўстома і эўкаліпт у паперы","Spray roses, eustoma and eucalyptus in paper"],
+        "Кухни": ["Кухні","Cuisines"],
         "Кухня «{q0}» собирает заказ": ["Кухня «{q0}» збірае замову","«{q0}» is packing your order"],
         "Лактоза": ["Лактоза","Lactose"],
         "Латвия": ["Латвія","Latvia"],
@@ -23070,7 +23149,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Лиде": ["Лідзе","Lida"],
         "Лиду": ["Ліду","Lida"],
         "Литва": ["Літва","Lithuania"],
+        "Лосось": ["Ласось","Salmon"],
+        "Лосось на гриле": ["Ласось на грылі","Grilled salmon"],
         "Лук": ["Цыбуля","Onion"],
+        "Лук фри": ["Цыбуля фры","Crispy fried onion"],
         "Май": ["Травень","May"],
         "Май {0}": ["Травень {0}","May {0}"],
         "Максим Л.": ["Максім Л.","Maxim L."],
@@ -23084,26 +23166,32 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "марта": ["сакавіка","March"],
         "Махровые розово-белые тюльпаны в крафтовой упаковке": ["Махровыя ружова-белыя цюльпаны ў крафтавай упакоўцы","Double pink-and-white tulips in kraft wrapping"],
         "мая": ["мая","May"],
+        "Мельче": ["Драбней","Zoom out"],
         "Меньше": ["Менш","Less"],
         "Меньше, чем ждали": ["Меншы, чым чакалі","Smaller than expected"],
         "Меню": ["Меню","Menu"],
         "Меню и цены от заведения": ["Меню і цэны ад закладу","Menu and prices from the restaurant"],
         "Меню можно посмотреть, а заказать — на адрес в {c0}.": ["Меню можна паглядзець, а замовіць — на адрас у {c0}.","You can browse the menu, but orders go to addresses in {c0}."],
+        "Месяц — от {0} до {1}": ["Месяц — ад {0} да {1}","Month must be {0} to {1}"],
         "мин": ["хв","min"],
         "мин. заказ": ["мін. замова","min. order"],
         "Минск": ["Мінск","Minsk"],
         "Минске": ["Мінску","Minsk"],
         "Минус": ["Мінус","Minus"],
+        "минус {0} ⃅": ["мінус {0} ⃅","−{0} ⃅"],
         "минут": ["хвілін","minutes"],
         "минут доставки": ["хвілін дастаўкі","minutes delivery"],
         "Миорах": ["Міёрах","Miory"],
         "Миоры": ["Міёры","Miory"],
+        "МИР": ["МІР","MIR"],
         "Мир пиццы": ["Мір піцы","Mir Pizzy"],
         "мл": ["мл","ml"],
+        "ММ/ГГ": ["ММ/ГГ","MM/YY"],
         "Мобильное приложение": ["Мабільны дадатак","Mobile app"],
         "Могилёв": ["Магілёў","Mogilev"],
         "Могилёве": ["Магілёве","Mogilev"],
         "Могло быть вкуснее": ["Магло быць смачней","Could be tastier"],
+        "можно забрать самому": ["можна забраць самому","pickup available"],
         "Мозыре": ["Мазыры","Mozyr"],
         "Мозырь": ["Мазыр","Mozyr"],
         "Мои заказы": ["Мае замовы","My orders"],
@@ -23114,6 +23202,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Мой профиль": ["Мой профіль","My profile"],
         "Молодечно": ["Маладзечна","Molodechno"],
         "Морепродукты": ["Морапрадукты","Seafood"],
+        "Морской коктейль": ["Марскі кактэйль","Seafood mix"],
         "моцарелла": ["мацарэла","mozzarella"],
         "Моцарелла": ["Мацарэла","Mozzarella"],
         "Моцарелла в панировке со сладким чили": ["Моцарэла ў паніроўцы з салодкім чылі","Breaded mozzarella with sweet chili"],
@@ -23126,14 +23215,22 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "На второй день начали вянуть": ["На другі дзень пачалі вянуць","Started wilting the next day"],
         "На главную": ["На галоўную","Home"],
         "На говяжьем бульоне, свёкла, томаты, укроп; сметана отдельно": ["На ялавічным булёне, бурак, таматы, кроп; смятана асобна","Beef broth, beetroot, tomatoes, dill; sour cream on the side"],
+        "На заказ от {0} ⃅": ["На замову ад {0} ⃅","On orders from {0} ⃅"],
+        "На любой заказ — до воскресенья включительно": ["На любую замову — да нядзелі ўключна","On any order — through Sunday"],
         "На порцию": ["На порцыю","Per serving"],
+        "На связи": ["На сувязі","Online"],
         "на сумму {0} ⃅": ["на суму {0} ⃅","{0} ⃅ in total"],
         "На фото выглядело аппетитнее": ["На фота выглядала больш апетытна","Looked tastier in the photo"],
+        "На этой неделе": ["На гэтым тыдні","This week"],
+        "Наведите камеру телефона": ["Навядзіце камеру тэлефона","Point your phone camera"],
         "Наверх страницы": ["Уверх старонкі","Back to top"],
         "Навынос": ["На вынас","Takeaway"],
         "Нажимая кнопку, вы принимаете": ["Націскаючы кнопку, вы прымаеце","By tapping the button, you accept the"],
         "Нажмите на сердечко в ресторане — он появится здесь.": ["Націсніце на сэрцайка ў рэстаране — ён з’явіцца тут.","Tap the heart in a restaurant and it’ll appear here."],
+        "Нажмите на сердечко на странице заведения — оно появится здесь": ["Націсніце на сэрцайка на старонцы ўстановы — яна з’явіцца тут","Tap the heart on a restaurant’s page — it will appear here"],
         "Нажмите на сердечко у блюда — оно появится здесь.": ["Націсніце на сэрцайка ля стравы — яна з’явіцца тут.","Tap the heart on a dish and it’ll appear here."],
+        "Нажмите на сердечко у блюда — соберём их по заведениям, а заказать всё сразу можно одним касанием": ["Націсніце на сэрцайка ля стравы — збяром іх па ўстановах, а замовіць усё адразу можна адным дотыкам","Tap the heart on a dish — we’ll group them by restaurant so you can order everything in one tap"],
+        "Нажмите на сердечко у блюда или заведения — соберём всё здесь": ["Націсніце на сэрцайка ля стравы або ўстановы — збяром усё тут","Tap the heart on a dish or restaurant — we’ll collect them here"],
         "Назад": ["Назад","Back"],
         "Назад к блюду": ["Назад да стравы","Back to dish"],
         "Найдём по геопозиции": ["Знойдзем па геапазіцыі","Find by location"],
@@ -23145,8 +23242,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Напитки": ["Напоі","Drinks"],
         "Например: подойдёт после {0}:{1}": ["Напрыклад: падыдзе пасля {0}:{1}","For example: will come after {0}:{1}"],
         "Например: это сюрприз": ["Напрыклад: гэта сюрпрыз","For example: it's a surprise"],
+        "Настройки уведомлений": ["Налады апавяшчэнняў","Notification settings"],
         "Наталья М.": ["Наталля М.","Natalia M."],
         "Начать новый заказ?": ["Пачаць новую замову?","Start a new order?"],
+        "Начинка": ["Начынка","Toppings"],
         "Нашли вас": ["Знайшлі вас","Found you"],
         "Не доставляет": ["Не дастаўляе","Doesn't deliver"],
         "Не доставляет на {s}": ["Не дастаўляе на {s}","Doesn't deliver to {s}"],
@@ -23154,14 +23253,20 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Не загрузилась библиотека карты": ["Не загрузілася бібліятэка карты","Map library failed to load"],
         "Не загрузилась карта (OpenFreeMap)": ["Не загрузілася карта (OpenFreeMap)","Map failed to load (OpenFreeMap)"],
         "Не как на фото": ["Не як на фота","Not like the photo"],
+        "Не нашли дом {s}": ["Не знайшлі дом {s}","Building {s} not found"],
         "Не нашли такую улицу": ["Не знайшлі такую вуліцу","Couldn’t find this street"],
+        "Не нашли такую улицу в {c0}": ["Не знайшлі такую вуліцу ў {c0}","Street not found in {c0}"],
         "Не нашли этот дом": ["Не знайшлі гэты дом","Couldn’t find this building"],
+        "Не получилось открыть фото. Попробуйте другое": ["Не атрымалася адкрыць фота. Паспрабуйце іншае","Couldn’t open photo. Try another one"],
         "Не понравилось": ["Не спадабалася","Didn’t like it"],
         "Не понравился вкус, больше не возьму": ["Не спадабаўся смак, больш не вазьму","Didn’t like the taste, won’t order again"],
         "Не сейчас": ["Не зараз","Not now"],
         "Не спится?|Перекусим?": ["Не спіцца?|Перакусім?","Can’t sleep?|Snack?"],
         "Не указан": ["Не пазначаны","Not set"],
         "Не хватает блюда": ["Не хапае стравы","A dish is missing"],
+        "Не чаще раза в неделю — только выгодное": ["Не часцей за раз на тыдзень — толькі выгаднае","At most once a week — only the best offers"],
+        "Неверный код": ["Няправільны код","Wrong code"],
+        "Неверный код {0} раза — запросите новый": ["Няправільны код {0} разы — запытайце новы","Wrong code {0} times — request a new one"],
         "Невкусно": ["Нясмачна","Not tasty"],
         "Недавние адреса": ["Нядаўнія адрасы","Recent addresses"],
         "Недавние оценки": ["Нядаўнія ацэнкі","Recent ratings"],
@@ -23174,18 +23279,30 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Ничего делать не нужно — в корзине доставка станет бесплатной сама": ["Нічога рабіць не трэба — у кошыку дастаўка стане бясплатнай сама","Nothing to do — delivery becomes free in the cart by itself"],
         "Ничего не нашли": ["Нічога не знайшлі","Nothing found"],
         "Ничего не нашлось": ["Нічога не знайшлося","Nothing found"],
+        "Новая карта": ["Новая карта","New card"],
+        "Новая карта сохранится после оплаты — дальше в одно касание": ["Новая карта захаваецца пасля аплаты — далей у адзін дотык","New cards are saved after payment for one-tap checkout"],
         "Новинка": ["Навінка","New"],
         "Новое": ["Новае","New"],
         "Новолукомле": ["Новалукомлі","Novolukoml"],
         "Новолукомль": ["Новалукомль","Novolukoml"],
         "Новополоцк": ["Наваполацк","Novopolotsk"],
         "Новополоцке": ["Наваполацку","Novopolotsk"],
+        "Новости": ["Навіны","News"],
+        "Новости clever.by": ["Навіны clever.by","clever.by news"],
+        "Новость": ["Навіна","News"],
+        "Новые заведения и возможности": ["Новыя ўстановы і магчымасці","New restaurants and features"],
         "Новый адрес": ["Новы адрас","New address"],
         "Новый заказ": ["Новая замова","New order"],
+        "Новый clever.by": ["Новы clever.by","New clever.by"],
+        "Номер белорусского мобильного: 25, 29, 33 или 44": ["Нумар беларускага мабільнага: 25, 29, 33 або 44","Belarusian mobile code: 25, 29, 33 or 44"],
+        "Номер карты": ["Нумар карты","Card number"],
+        "Номер карты хранит Альфа-Банк, мы видим только последние четыре цифры. Сменить основную карту или удалить её можно в профиле, в разделе «Оплата».": ["Нумар карты захоўвае Альфа-Банк, мы бачым толькі апошнія чатыры лічбы. Змяніць асноўную карту або выдаліць яе можна ў профілі, у раздзеле «Аплата».","Your card number is stored by Alfa-Bank — we only see the last four digits. You can change or remove your primary card in Profile → Payment."],
         "Номер курьера": ["Нумар кур’ера","Courier’s number"],
         "Номер меняется через поддержку — так безопаснее.": ["Нумар мяняецца праз падтрымку — так бяспечней.","The number is changed via support — it’s safer."],
+        "Номер хранит Альфа-Банк — у нас только последние цифры": ["Нумар захоўвае Альфа-Банк — у нас толькі апошнія лічбы","Card numbers are stored by Alfa-Bank — we only keep the last digits"],
         "Ночной|перекус?": ["Начны|перакус?","Late-night|snack?"],
         "Ночь.|Голодно?": ["Ноч.|Галодна?","Night.|Hungry?"],
+        "Ночью — без звука": ["Уначы — без гуку","Quiet hours at night"],
         "ноя": ["ліст","Nov"],
         "Ноябрь": ["Лістапад","November"],
         "Ноябрь {0}": ["Лістапад {0}","November {0}"],
@@ -23195,6 +23312,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Обед|в офис?": ["Абед|у офіс?","Lunch|to the office?"],
         "областной центр": ["абласны цэнтр","regional center"],
         "Областные центры": ["Абласныя цэнтры","Regional centers"],
+        "Обновить": ["Абнавіць","Update"],
         "Обычно вечером": ["Звычайна ўвечары","Usually in the evening"],
         "Обычно днём": ["Звычайна ўдзень","Usually in the afternoon"],
         "Обычно отвечаем за {0} минуты": ["Звычайна адказваем за {0} хвіліны","We usually reply within {0} minutes"],
@@ -23206,6 +23324,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Обычно по субботам": ["Звычайна па суботах","Usually on Saturdays"],
         "Обычно по четвергам": ["Звычайна па чацвяргах","Usually on Thursdays"],
         "Обычно утром": ["Звычайна раніцай","Usually in the morning"],
+        "Огурец": ["Агурок","Cucumber"],
         "огурчики": ["агурочкі","pickles"],
         "Огурчики": ["Агурочкі","Pickles"],
         "Окрашенные розы — каждый лепесток своего цвета": ["Афарбаваныя ружы — кожны пялёстак свайго колеру","Dyed roses — every petal a different color"],
@@ -23217,12 +23336,14 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "оливки": ["аліўкі","olives"],
         "Оливки": ["Аліўкі","Olives"],
         "Ольга П.": ["Вольга П.","Olga P."],
+        "Оля · отвечаем за 2 мин": ["Оля · адказваем за 2 хв","Olya · replies in 2 min"],
         "Онлайн": ["Анлайн","Online"],
         "Онлайн-платежи проводит ЗАО «Альфа-Банк». Данные карты не хранятся у clever.by.": ["Анлайн-плацяжы праводзіць ЗАТ «Альфа-Банк». Даныя карткі не захоўваюцца ў clever.by.","Online payments are processed by Alfa-Bank CJSC. Card details are not stored by clever.by."],
         "ООО «КартэБай»": ["ТАА «КартэБай»","KarteBay LLC"],
         "Оплата": ["Аплата","Payment"],
         "Оплата в одно касание": ["Аплата ў адзін дотык","One-tap payment"],
         "Оплатить": ["Аплаціць","Pay"],
+        "Оплачено": ["Аплачана","Paid"],
         "Определить по геопозиции": ["Вызначыць па геапазіцыі","Use my location"],
         "Оранжевая зона": ["Аранжавая зона","Orange zone"],
         "Орехи": ["Арэхі","Nuts"],
@@ -23231,7 +23352,12 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Оршу": ["Оршу","Orsha"],
         "Осиповичах": ["Асіповічах","Osipovichi"],
         "Осиповичи": ["Асіповічы","Osipovichi"],
+        "основная": ["асноўная","primary"],
+        "Основная карта": ["Асноўная карта","Primary card"],
         "Оставить как есть": ["Пакінуць як ёсць","Keep as is"],
+        "Осталась {0} попытка": ["Засталася {0} спроба","{0} attempt left"],
+        "Осталось {0} попытки": ["Засталося {0} спробы","{0} attempts left"],
+        "Осталось {0} попыток": ["Засталося {0} спроб","{0} attempts left"],
         "Остался всего один шаг": ["Застаўся ўсяго адзін крок","Just one step left"],
         "Острова": ["Астравы","Islands"],
         "Островец": ["Астравец","Ostrovets"],
@@ -23249,15 +23375,24 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "откроется до {0}:{1}": ["адчынена да {0}:{1}","open until {0}:{1}"],
         "Открытка": ["Паштоўка","Greeting card"],
         "Открытка в подарок": ["Паштоўка ў падарунак","Free greeting card"],
+        "Открыто": ["Адчынена","Open"],
         "открыто до {0}:{1}": ["адчынена да {0}:{1}","open until {0}:{1}"],
+        "Открыто до {0}:{1}": ["Адчынена да {0}:{1}","Open until {0}:{1}"],
+        "Открыть «Оплату»": ["Адкрыць «Аплату»","Open Payment"],
         "Открыть корзину": ["Адкрыць кошык","Open cart"],
         "Открыть оценки": ["Адкрыць ацэнкі","Open ratings"],
         "Откуда забрать": ["Адкуль забраць","Pickup from"],
         "Откуда заказываем?": ["Адкуль замаўляем?","Where are you ordering from?"],
+        "отменён": ["адменена","canceled"],
+        "Отметьте, чего вы не едите, — пометим такие блюда в меню, чтобы не ошибиться с заказом.": ["Адзначце, чаго вы не ясце, — пазначым такія стравы ў меню, каб не памыліцца з замовай.","Select what you don’t eat — we’ll flag those dishes on menus so you never order them by mistake."],
+        "Отправили на": ["Адправілі на","Sent to"],
         "Отправить": ["Адправіць","Send"],
+        "Отправить код ещё раз": ["Адправіць код яшчэ раз","Resend code"],
         "Отправить код снова": ["Адправіць код зноў","Send the code again"],
         "Отправить код снова через": ["Адправіць код зноў праз","Send the code again in"],
         "Отправить код снова через {0}:{1}": ["Адправіць код зноў праз {0}:{1}","Send the code again in {0}:{1}"],
+        "Отправить снова через {0}:{1}": ["Адправіць зноў праз {0}:{1}","Resend in {0}:{1}"],
+        "Официальный текст публичной оферты приведён на русском языке.": ["Афіцыйны тэкст публічнай аферты прыведзены на рускай мове.","The official text of the public offer is provided in Russian."],
         "Оформление": ["Афармленне","Checkout"],
         "Оцените заказ за {0} секунд, это поможет": ["Ацаніце замову за {0} секунд, гэта дапаможа","Rate your order in {0} seconds, it helps"],
         "Оценить блюда": ["Ацаніць стравы","Rate dishes"],
@@ -23274,15 +23409,23 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Пальчики оближешь!": ["Пальчыкі абліжаш!","Finger-licking good!"],
         "Панкейки и кофе до {0}:{1}": ["Панкейкі і кава да {0}:{1}","Pancakes and coffee until {0}:{1}"],
         "Панкейки с бананом": ["Панкейкі з бананам","Banana pancakes"],
+        "Панкейки, тосты и кофе — с {0} до {1}": ["Панкейкі, тосты і кава — з {0} да {1}","Pancakes, toast & coffee — {0} to {1}"],
         "Пара бутонов помята": ["Пара бутонаў памятая","A couple of buds were crushed"],
+        "Пармезан": ["Пармезан","Parmesan"],
+        "Партнёры Clever.by — быстрее на {0} минут": ["Партнёры Clever.by — хутчэй на {0} хвілін","Clever.by partners — {0} min faster"],
+        "Паста −{0}%": ["Паста −{0}%","Pasta −{0}%"],
         "Паста фузилли, томатный соус, черри, базилик, пармезан": ["Паста фузілі, таматны соус, чэры, базілік, пармезан","Fusilli pasta, tomato sauce, cherry tomatoes, basil, parmesan"],
         "Пельмени домашние": ["Пельмені хатнія","Homemade pelmeni"],
         "Пепперони, шампиньоны, моцарелла, соус ранч": ["Пеперані, шампіньёны, моцарэла, соус ранч","Pepperoni, mushrooms, mozzarella, ranch sauce"],
+        "Перед заказом — СМС с кодом: по этому номеру курьер свяжется с вами": ["Перад замовай — СМС з кодам: па гэтым нумары кур’ер звяжацца з вамі","We’ll send an SMS code before checkout so the courier can reach you"],
+        "Перезвоним в течение 2 минут": ["Ператэлефануем на працягу 2 хвілін","We’ll call back within 2 minutes"],
+        "Перезвоним за 2 минуты": ["Ператэлефануем за 2 хвіліны","We’ll call back in 2 minutes"],
         "Перейти к оформлению": ["Перайсці да афармлення","Go to checkout"],
         "Перекус?|Мы рядом.": ["Перакус?|Мы побач.","Snack?|We’re close."],
         "Перерыв?|Перекус!": ["Перапынак?|Перакус!","Break?|Snack!"],
         "Пересолено": ["Перасолена","Too salty"],
         "Пересолили, есть трудно": ["Перасалілі, есці цяжка","Oversalted, hard to eat"],
+        "Перчик поздравит вас в этот день — одно тёплое сообщение и подарок, без рассылок.": ["Перчык павіншуе вас у гэты дзень — адно цёплае паведамленне і падарунак, без рассылак.","Pepper will greet you on your birthday — one warm message and a gift, no spam."],
         "Перчик поздравит вас в этот день. Одно тёплое сообщение — без рассылок.": ["Перчык павіншуе вас у гэты дзень. Адно цёплае паведамленне — без рассылак.","Pepper will wish you a happy birthday. One warm message, no spam."],
         "Песочное тесто, печёные яблоки с корицей, хрустящая крошка": ["Пясочнае цеста, печаныя яблыкі з карыцай, хрусткая крошка","Shortcrust pastry, baked apples with cinnamon, crunchy crumble"],
         "Пинск": ["Пінск","Pinsk"],
@@ -23293,10 +23436,12 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "пицца": ["піца","pizza"],
         "Пицца": ["Піца","Pizza"],
         "Пицца + напиток — комбо −{0}%": ["Піца + напой — комба −{0}%","Pizza + drink — combo −{0}%"],
+        "Пицца −{0}%": ["Піца −{0}%","Pizza −{0}%"],
         "Пицца Ранч": ["Піца Ранч","Ranch pizza"],
         "Пицца Ранч в подарок": ["Піца Ранч у падарунак","Free Ranch pizza"],
         "Пицца Темпо": ["Піца Тэмпа","Pizza Tempo"],
         "Пицца, борщ, Доминос…": ["Піца, боршч, Даміноз…","Pizza, borscht, Domino’s…"],
+        "Пицца, закуска и напиток — дешевле на треть": ["Піца, закуска і напой — танней на траціну","Pizza, snack & drink — a third off"],
         "Пицца|и сериал?": ["Піца|і серыял?","Pizza|and a show?"],
         "Пицца|на всех?": ["Піца|на ўсіх?","Pizza|for everyone?"],
         "Пиццы": ["Піцы","Pizzas"],
@@ -23304,16 +23449,22 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Пищевая ценность на": ["Харчовая каштоўнасць на","Nutrition per"],
         "Пищевая ценность на 100 г": ["Харчовая каштоўнасць на 100 г","Nutrition per 100 g"],
         "Пищевая ценность на 100 мл": ["Харчовая каштоўнасць на 100 мл","Nutrition per 100 ml"],
+        "Платежи проводит ЗАО «Альфа-Банк». Номер карты хранится в банке — clever.by видит только последние четыре цифры.": ["Плацяжы праводзіць ЗАТ «Альфа-Банк». Нумар карты захоўваецца ў банку — clever.by бачыць толькі апошнія чатыры лічбы.","Payments are processed by Alfa-Bank. Your card number is stored securely by the bank — clever.by only sees the last four digits."],
         "Плита|подождёт.": ["Пліта|пачакае.","The stove|can wait."],
+        "Плов −{0}%": ["Плоў −{0}%","Plov −{0}%"],
         "пн": ["пн","Mon"],
         "Пн": ["Пн","Mon"],
+        "Пн–Вс": ["Пн–Нд","Mon–Sun"],
+        "по будням до {0}:{1}": ["па буднях да {0}:{1}","weekdays until {0}:{1}"],
         "По будням до {0}:{1}": ["Па буднях да {0}:{1}","Weekdays before {0}:{1}"],
         "по коду": ["па кодзе","with code"],
         "по номеру телефона. Код пришлём в СМС.": ["па нумары тэлефона. Код дашлём у СМС.","with your phone number. We’ll text you a code."],
         "По номеру телефона. Код пришлём в СМС.": ["Па нумары тэлефона. Код дашлём у СМС.","With your phone number. We’ll text you a code."],
+        "Повтор любимых блюд и оплата без лишних шагов": ["Паўтор любімых страў і аплата без лішніх крокаў","Reorder favorites & pay with zero extra steps"],
         "Повторить": ["Паўтарыць","Reorder"],
         "Подарки": ["Падарункі","Gifts"],
         "Подарок": ["Падарунак","Gift"],
+        "ПОДАРОК": ["ПАДАРУНАК","GIFT"],
         "Подарок в корзине появится автоматически, когда в заказе будет комбо, а сумма блюд — равна или более {0} ⃅.": ["Падарунак з’явіцца ў кошыку аўтаматычна, калі ў замове будзе комба, а сума страў — роўная або большая за {0} ⃅.","The gift appears in your cart automatically once your order has a combo and the dishes total {0} ⃅ or more."],
         "Подарок в корзине появится автоматически, когда сумма блюд будет равна или более {0} ⃅.": ["Падарунак з’явіцца ў кошыку аўтаматычна, калі сума страў будзе роўная або большая за {0} ⃅.","The gift appears in your cart automatically once the dishes total {0} ⃅ or more."],
         "Подарок в корзине появится автоматически.": ["Падарунак з’явіцца ў кошыку аўтаматычна.","The gift appears in your cart automatically."],
@@ -23331,9 +23482,11 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Подробнее": ["Падрабязней","Details"],
         "Подсказки адреса": ["Падказкі адраса","Address suggestions"],
         "Подскок": ["Падскок","Bounce"],
+        "Подтвердите номер": ["Пацвердзіце нумар","Confirm your number"],
         "Подтвердите, что вы человек": ["Пацвердзіце, што вы чалавек","Verify you are human"],
         "подтверждён": ["пацверджаны","verified"],
         "Подъезд": ["Пад’езд","Entrance"],
+        "подъезд {0}": ["пад’езд {0}","entrance {0}"],
         "Позвать перчика": ["Паклікаць перчыка","Call Pepper"],
         "Позвонить курьеру": ["Патэлефанаваць кур’еру","Call courier"],
         "Позже": ["Пазней","Later"],
@@ -23357,45 +23510,65 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Пользовательское соглашение": ["Карыстальніцкае пагадненне","User agreement"],
         "Польша": ["Польшча","Poland"],
         "Пометим такие блюда в меню, чтобы не ошибиться с заказом.": ["Пазначым такія стравы ў меню, каб не памыліцца з замовай.","We’ll mark such dishes in the menu so you don’t order them by mistake."],
+        "Поможем с заказом, доставкой или оплатой": ["Дапаможам з замовай, дастаўкай або аплатай","We’ll help with your order, delivery, or payment"],
+        "Помощь": ["Дапамога","Help"],
         "Помятые": ["Памятыя","Crumpled"],
         "Понятно": ["Зразумела","Got it"],
         "Попробуйте": ["Паспрабуйце","Try"],
         "Попробуйте «{q0}» или «{q1}».": ["Паспрабуйце «{q0}» або «{q1}».","Try «{q0}» or «{q1}»."],
+        "Попробуйте иначе — например:": ["Паспрабуйце інакш — напрыклад:","Try another query — for example:"],
         "Популярное": ["Папулярнае","Popular"],
         "Порция меньше, чем в прошлый раз": ["Порцыя меншая, чым мінулым разам","Smaller portion than last time"],
         "Послезавтра": ["Паслязаўтра","Day after tomorrow"],
         "Поставах": ["Пастаўах","Postavy"],
         "Поставы": ["Пастаўы","Postavy"],
         "Постное": ["Посная","Lenten"],
+        "Почта": ["Пошта","Email"],
         "Предыдущее фото": ["Папярэдняе фота","Previous photo"],
         "Пресно, будто забыли посолить": ["Прэсна, быццам забыліся пасаліць","Bland, as if they forgot the salt"],
         "При заказе двух больших": ["Пры замове дзвюх вялікіх","When you order two large ones"],
         "при заказе от {0} ⃅": ["пры замове ад {0} ⃅","on orders over {0} ⃅"],
         "При заказе от {0} ⃅": ["Пры замове ад {0} ⃅","On orders over {0} ⃅"],
+        "При оплате": ["Пры аплаце","At checkout"],
         "при самовывозе": ["пры самавывазе","for pickup"],
         "привезут за": ["прывязуць за","delivered in"],
+        "Приготовить острее": ["Прыгатаваць вастрэй","Make it spicier"],
         "Приехало чуть тёплым": ["Прыехала ледзь цёплым","Arrived barely warm"],
         "Применить": ["Ужыць","Apply"],
         "Применить промокод": ["Ужыць прамакод","Apply promo code"],
         "Принят": ["Прынята","Received"],
+        "Принят, готовят, курьер в пути, у двери": ["Прынята, гатуюць, кур’ер у дарозе, ля дзвярэй","Accepted, cooking, on the way, at the door"],
         "Пришлём одно уведомление на заказ. Никаких рассылок.": ["Дашлём адно апавяшчэнне на замову. Ніякіх рассылак.","One notification per order. No spam."],
         "Пришлём чеки и персональные промокоды.": ["Дашлём чэкі і персанальныя промакоды.","We’ll send receipts and personal promo codes."],
+        "Пришлём чеки и персональные промокоды. Номер меняется через поддержку — так безопаснее.": ["Дашлём чэкі і персанальныя прамакоды. Нумар мяняецца праз падтрымку — так бяспечней.","We’ll send receipts and personal promo codes. Phone number changes go through support for security."],
+        "Пришлём, как только появится что-то вкусное": ["Дашлём, як толькі з’явіцца нешта смачнае","We’ll notify you as soon as something tasty comes up"],
         "Проверка…": ["Праверка…","Verifying…"],
+        "Проверьте адрес: похоже, в нём опечатка.": ["Праверце адрас: падобна, у ім памылка.","Check your email: looks like there’s a typo."],
         "Проверьте название": ["Праверце назву","Check the name"],
+        "Проверьте название или подвиньте метку к дому.": ["Праверце назву або пасуньце метку да дома.","Check the street name or move the pin to the building."],
+        "Проверьте номер или подвиньте метку к дому.": ["Праверце нумар або пасуньце метку да дома.","Check the number or move the pin to the building."],
         "Проверяем, что вы не робот…": ["Правяраем, што вы не робат…","Checking that you’re human…"],
         "Продолжая, вы принимаете условия сервиса": ["Працягваючы, вы прымаеце ўмовы сэрвісу","By continuing, you accept the terms of service"],
         "Промо": ["Прома","Promo"],
         "Промокод": ["Промакод","Promo code"],
         "Промокод — в корзину": ["Прамакод — у кошык","Add promo code to cart"],
+        "Промокод {s}": ["Прамакод {s}","Promo code {s}"],
         "Промокод навынос": ["Прамакод на вынас","Takeaway promo code"],
+        "Промокод не найден": ["Прамакод не знойдзены","Promo code not found"],
         "Промокод применён: −{0}%": ["Промакод ужыты: −{0}%","Promo code applied: −{0}%"],
         "Промокод применён: −{0}% навынос": ["Прамакод ужыты: −{0}% на вынас","Promo code applied: −{0}% takeaway"],
         "Промокод скопирован": ["Прамакод скапіраваны","Promo code copied"],
         "Промокод уже в корзине": ["Прамакод ужо ў кошыку","Promo code is in your cart"],
+        "Промокод APP30": ["Промакод APP30","Promo code APP30"],
         "Промокоды": ["Промакоды","Promo codes"],
+        "промокоды и акции": ["прамакоды і акцыі","promo codes & deals"],
+        "Промокоды и акции": ["Прамакоды і акцыі","Promo codes & deals"],
         "Проспали?|Обед готов.": ["Праспалі?|Абед гатовы.","Overslept?|Lunch is ready."],
         "прототип": ["прататып","prototype"],
         "Профиль": ["Профіль","Profile"],
+        "Профиль сохранён": ["Профіль захаваны","Profile saved"],
+        "профиля заполнено": ["профілю запоўнена","profile completed"],
+        "Прочитать все": ["Прачытаць усе","Mark all read"],
         "Пружанах": ["Пружанах","Pruzhany"],
         "Пружаны": ["Пружаны","Pruzhany"],
         "пт": ["пт","Fri"],
@@ -23403,9 +23576,12 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Пшеничная лапша, бульон, креветки, яйцо, стручковый горох": ["Пшанічная локшына, булён, крэветкі, яйка, стручковы гарох","Wheat noodles, broth, shrimp, egg, snow peas"],
         "Пышные оладьи, черника, банан, сахарная пудра": ["Пышныя аладкі, чарніцы, банан, цукровая пудра","Fluffy pancakes, blueberries, banana, powdered sugar"],
         "Пышные панкейки, банан, кленовый сироп": ["Пышныя панкейкі, банан, кляновы сіроп","Fluffy pancakes, banana, maple syrup"],
+        "Работа": ["Праца","Work"],
         "Радужные розы, {0} шт": ["Вясёлкавыя ружы, {0} шт","Rainbow roses, {0} pcs"],
         "Разделы": ["Раздзелы","Sections"],
+        "Разделы меню": ["Раздзелы меню","Menu sections"],
         "Размер": ["Памер","Size"],
+        "рамен": ["рамен","ramen"],
         "Рамен с креветками": ["Рамэн з крэветкамі","Ramen with shrimp"],
         "Ранч": ["Ранч","Ranch"],
         "Раньше": ["Раней","Earlier"],
@@ -23425,10 +23601,12 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Рогачёве": ["Рагачове","Rogachev"],
         "Розы": ["Ружы","Roses"],
         "Розы Дэвида Остина: персиковые, пудровые и малиновые": ["Ружы Дэвіда Осціна: персікавыя, пудравыя і малінавыя","David Austin roses: peach, powder and raspberry"],
+        "Розы, тюльпаны и букеты из «{q0}» с доставкой за час": ["Ружы, цюльпаны і букеты з «{q0}» з дастаўкай за гадзіну","Roses, tulips & bouquets from «{q0}» delivered in an hour"],
         "Роллы": ["Ролы","Rolls"],
         "Романо, куриное филе, пармезан, перепелиные яйца, черри, соус цезарь": ["Рамана, курынае філе, пармезан, перапяліныя яйкі, чэры, соус цэзар","Romaine, chicken fillet, parmesan, quail eggs, cherry tomatoes, Caesar dressing"],
         "Россия": ["Расія","Russia"],
         "С {0} ⃅": ["З {0} ⃅","From {0} ⃅"],
+        "С {0}:{1} до {2}:{3} уведомления придут тихо": ["З {0}:{1} да {2}:{3} апавяшчэнні прыйдуць ціха","Notifications arrive silently from {0}:{1} to {2}:{3}"],
         "С текстом": ["З тэкстам","With text"],
         "Салаты и боулы": ["Салаты і боўлы","Salads & bowls"],
         "самовывоз": ["самавываз","pickup"],
@@ -23452,8 +23630,11 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Сдача": ["Рэшта","Change"],
         "сегодня": ["сёння","today"],
         "Сегодня": ["Сёння","Today"],
+        "сегодня {0}:{1}–{2}:{3}": ["сёння {0}:{1}–{2}:{3}","today {0}:{1}–{2}:{3}"],
         "сейчас": ["зараз","now"],
+        "Сейчас · №{0}": ["Зараз · №{0}","Now · #{0}"],
         "сейчас {0}": ["зараз {0}","now {0}"],
+        "Сейчас ищут": ["Зараз шукаюць","Trending searches"],
         "Сейчас проверю… Заказ №{0} у курьера Дмитрия, он будет у вас примерно через {1} минут. Отслеживать можно в «Заказах».": ["Зараз праверу… Замова №{0} у кур’ера Дзмітрыя, ён будзе ў вас прыкладна праз {1} хвілін. Сачыць можна ў «Замовах».","Let me check… Order #{0} is with courier Dmitry, he’ll be with you in about {1} minutes. You can track it in Orders."],
         "Семья дома?|Всем обед.": ["Сям’я дома?|Усім абед.","Family home?|Lunch for all."],
         "сен": ["вер","Sep"],
@@ -23466,6 +23647,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Сил нет?|Еда есть!": ["Сіл няма?|Ежа ёсць!","Out of energy?|Food’s here!"],
         "Синяя зона": ["Сіняя зона","Blue zone"],
         "Скидка": ["Зніжка","Discount"],
+        "СКИДКА": ["ЗНІЖКА","DISCOUNT"],
         "Скидка {0}% на «{q0}».": ["Зніжка {0}% на «{q0}».","{0}% off «{q0}»."],
         "Скидка {0}% на все блюда раздела «{q0}».": ["Зніжка {0}% на ўсе стравы раздзела «{q0}».","{0}% off all dishes in «{q0}»."],
         "Скидка {0}% на заказ, если заберёте его сами.": ["Зніжка {0}% на замову, калі забераце яе самі.","{0}% off your order if you pick it up yourself."],
@@ -23474,21 +23656,30 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Скидка {0}% по коду": ["Зніжка {0}% па кодзе","{0}% off with code"],
         "Скидка до {0}% на первый заказ": ["Зніжка да {0}% на першую замову","Up to {0}% off your first order"],
         "Скидка навынос — подробнее": ["Зніжка на вынас — падрабязней","Takeaway discount — details"],
+        "Скидки, подарки и предложения только в приложении": ["Зніжкі, падарункі і прапановы толькі ў дадатку","Discounts, gifts & offers exclusive to the app"],
+        "Скидки, подарки и промокоды только в приложении": ["Зніжкі, падарункі і промакоды толькі ў дадатку","Discounts, gifts & promo codes only in the app"],
+        "Скопировано": ["Скапіявана","Copied"],
+        "Скопировать код {s}": ["Скапіяваць код {s}","Copy code {s}"],
+        "Скопировать номер": ["Скапіяваць нумар","Copy number"],
         "Скопировать промокод": ["Скапіраваць прамакод","Copy promo code"],
         "Скоро — для иностранных студентов:": ["Хутка — для замежных студэнтаў:","Coming soon — for international students:"],
+        "Следить за заказом": ["Сачыць за замовай","Track order"],
         "Следующее фото": ["Наступнае фота","Next photo"],
         "Слоним": ["Слонім","Slonim"],
         "Слониме": ["Слоніме","Slonim"],
+        "Служба поддержки": ["Служба падтрымкі","Customer support"],
         "Слуцк": ["Слуцк","Slutsk"],
         "Слуцке": ["Слуцку","Slutsk"],
         "см": ["см","cm"],
         "Сменить": ["Змяніць","Change"],
         "Сменить адрес": ["Змяніць адрас","Change address"],
         "Сменить город": ["Змяніць горад","Change city"],
+        "Сменить номер можно через {0}:{1}": ["Змяніць нумар можна праз {0}:{1}","You can change number in {0}:{1}"],
         "Смолевичах": ["Смалявічах","Smolevichi"],
         "Смолевичи": ["Смалявічы","Smolevichi"],
         "Сморгони": ["Смаргоні","Smorgon"],
         "Сморгонь": ["Смаргонь","Smorgon"],
+        "СМС от Clever.by: код {0}": ["СМС ад Clever.by: код {0}","SMS from Clever.by: code {0}"],
         "Снимите пару фильтров, и рестораны вернутся.": ["Зніміце пару фільтраў, і рэстараны вернуцца.","Remove a couple of filters and the restaurants will come back."],
         "Снова хочется": ["Зноў хочацца","Order again"],
         "Со {0} ⃅": ["Са {0} ⃅","From {0} ⃅"],
@@ -23508,21 +23699,32 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Соус к шашлыку в подарок": ["Соус да шашлыку ў падарунак","Free shashlik sauce"],
         "Сохранить": ["Захаваць","Save"],
         "Сохранить адрес": ["Захаваць адрас","Save address"],
+        "Спасибо — передадим заведению": ["Дзякуй — перададзім установе","Thanks — we’ll pass this on to the restaurant"],
         "Спасибо, что с нами!": ["Дзякуй, што з намі!","Thanks for being with us!"],
         "Спасибо! Передала вопрос старшему смены, ответим в течение пары минут.": ["Дзякуй! Перадала пытанне старэйшаму змены, адкажам на працягу пары хвілін.","Thank you! I’ve passed your question to the shift lead, we’ll reply within a couple of minutes."],
+        "Спасибо! Рады, что понравилось": ["Дзякуй! Рады, што спадабалася","Thanks! Glad you liked it"],
         "списание после доставки": ["спісанне пасля дастаўкі","charged after delivery"],
         "Список ресторанов зависит от города. Чтобы посмотреть меню и время доставки, выберите {c0}.": ["Спіс рэстаранаў залежыць ад горада. Каб паглядзець меню і час дастаўкі, выберыце {c0}.","The list of restaurants depends on the city. To see menus and delivery times, choose {c0}."],
         "Способ оплаты": ["Спосаб аплаты","Payment method"],
         "ср": ["ср","Wed"],
         "Ср": ["Ср","Wed"],
+        "Срок": ["Тэрмін","Expires"],
+        "Срок действия": ["Тэрмін дзеяння","Expiry date"],
+        "Срок карты истёк": ["Тэрмін карты скончыўся","Card has expired"],
         "Ссылка на ресторан скопирована": ["Спасылка на рэстаран скапіравана","Restaurant link copied"],
+        "Ссылка откроет нужный магазин приложений": ["Спасылка адкрые патрэбную краму дадаткаў","Opens the right app store automatically"],
+        "Статус заказа": ["Статус замовы","Order status"],
+        "стейк": ["стэйк","steak"],
         "Стейк рибай": ["Стэйк рыбай","Ribeye steak"],
         "Стереть адрес": ["Сцерці адрас","Clear address"],
         "Стереть промокод": ["Сцерці промакод","Clear promo code"],
         "Страна": ["Краіна","Country"],
+        "Страна: {s}": ["Краіна: {s}","Country: {s}"],
         "Суп + горячее — обед −{0}%": ["Суп + гарачае — абед −{0}%","Soup + main — lunch −{0}%"],
         "Суп и горячее с {0} до {1}": ["Суп і гарачае з {0} да {1}","Soup and mains from {0} to {1}"],
         "Супы": ["Супы","Soups"],
+        "Супы −{0}%": ["Супы −{0}%","Soups −{0}%"],
+        "суши": ["сушы","sushi"],
         "Суши": ["Сушы","Sushi"],
         "сыр чеддер": ["сыр чэдэр","cheddar cheese"],
         "Сыр чеддер": ["Сыр чэдэр","Cheddar cheese"],
@@ -23532,6 +23734,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Сырный соус": ["Сырны соус","Cheese sauce"],
         "Сюда «{q0}» не доставляет": ["Сюды «{q0}» не дастаўляе","«{q0}» doesn’t deliver here"],
         "Сюда «{q0}» не доставляет. Выберите адрес в {c0}, и заказ можно будет оформить.": ["Сюды «{q0}» не дастаўляе. Выберыце адрас у {c0}, і замову можна будзе аформіць.","«{q0}» doesn’t deliver here. Choose an address in {c0} to place the order."],
+        "Таких отзывов пока нет": ["Такіх водгукаў пакуль няма","No such reviews yet"],
         "Такого города в списке нет. Проверьте название или выберите ближайший город.": ["Такога горада ў спісе няма. Праверце назву або выберыце бліжэйшы горад.","This city isn’t on the list. Check the name or choose the nearest city."],
         "Такого города в списке нет. Проверьте название или выберите ближайший.": ["Такога горада ў спісе няма. Праверце назву або выберыце бліжэйшы.","This city isn’t on the list. Check the name or choose the nearest one."],
         "Там этот код не действует": ["Там гэты код не дзейнічае","This code doesn’t work there"],
@@ -23541,6 +23744,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Тема": ["Тэма","Theme"],
         "Тёмная": ["Цёмная","Dark"],
         "Терминал у курьера": ["Тэрмінал у кур’ера","Courier has a terminal"],
+        "Только в приложении": ["Толькі ў дадатку","App exclusive"],
         "только о заказах": ["толькі пра замовы","order updates only"],
         "Томатный бульон, овощи, перец чили, лайм, листья каффир": ["Таматны булён, гародніна, перац чылі, лайм, лісце кафір","Tomato broth, vegetables, chili, lime, kaffir lime leaves"],
         "Тонкие блинчики, сливочный творог, апельсин, карамельный миндаль": ["Тонкія бліны, вяршковы тварог, апельсін, карамельны міндаль","Thin crepes, creamy cottage cheese, orange, caramel almonds"],
@@ -23549,6 +23753,9 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Торт «Радуга»": ["Торт «Вясёлка»","Rainbow cake"],
         "Торт «Радуга» в подарок": ["Торт «Вясёлка» ў падарунак","Free rainbow cake"],
         "Тост с яйцом и авокадо": ["Тост з яйкам і авакада","Egg & avocado toast"],
+        "Тофу": ["Тофу","Tofu"],
+        "Точное время доставки и пуш-уведомления о статусе": ["Дакладны час дастаўкі і пуш-апавяшчэнні пра статус","Accurate ETA & real-time push notifications"],
+        "Тут пока тихо": ["Тут пакуль ціха","All quiet for now"],
         "Тыква, морковь, сливки, тыквенные семечки, зелень": ["Гарбуз, морква, вяршкі, гарбузовае насенне, зеляніна","Pumpkin, carrot, cream, pumpkin seeds, herbs"],
         "Тюльпаны, {0} шт": ["Цюльпаны, {0} шт","Tulips, {0} pcs"],
         "Тяжко?|Поешь.": ["Цяжка?|Паеш.","Tough day?|Grab a bite."],
@@ -23556,27 +23763,46 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Убрали": ["Прыбралі","Removed"],
         "Убрали из заказа": ["Прыбралі з замовы","Removed from order"],
         "Убрали из избранного": ["Прыбралі з абранага","Removed from favorites"],
+        "убрано {0}": ["прыбрана {0}","{0} removed"],
         "Убрать": ["Прыбраць","Remove"],
+        "Убрать «{q0}»": ["Прыбраць «{q0}»","Remove «{q0}»"],
         "Убрать всё из заказа": ["Прыбраць усё з замовы","Remove everything"],
         "Убрать из заказа": ["Прыбраць з замовы","Remove from order"],
+        "Убрать из избранного": ["Прыбраць з абранага","Remove from favorites"],
+        "Убрать из состава": ["Прыбраць са складу","Remove ingredients"],
         "Убрать получателя": ["Прыбраць атрымальніка","Remove recipient"],
         "Убрать порцию": ["Прыбраць порцыю","Remove portion"],
+        "Убрать промокод": ["Прыбраць прамакод","Remove promo code"],
         "Уведомления": ["Апавяшчэнні","Notifications"],
+        "Уведомления clever.by на этом телефоне": ["Апавяшчэнні clever.by на гэтым тэлефоне","clever.by notifications on this device"],
         "Углеводы": ["Вугляводы","Carbs"],
         "Удалить": ["Выдаліць","Delete"],
+        "Удалить {s}": ["Выдаліць {s}","Delete {s}"],
+        "Удалить из заказа": ["Выдаліць з замовы","Remove from order"],
+        "Удалить фото": ["Выдаліць фота","Remove photo"],
+        "Удвоить соус": ["Падвоіць соус","Double sauce"],
+        "Удобное меню, живые акции заведений и быстрая оплата": ["Зручнае меню, жывыя акцыі ўстаноў і хуткая аплата","Clean menu, live restaurant deals & quick checkout"],
         "Ужин|за нами.": ["Вячэра|за намі.","Dinner’s|on us."],
         "Узбекистан": ["Узбекістан","Uzbekistan"],
         "Укажите адрес": ["Пакажыце адрас","Enter address"],
+        "Укажите имя — так курьер найдёт вас быстрее": ["Пазначце імя — так кур’ер знойдзе вас хутчэй","Enter your name so the courier can find you faster"],
         "Укажите номер дома": ["Пакажыце нумар дома","Enter the house number"],
         "Укажите, кто придёт за заказом, — отдадим ему": ["Пакажыце, хто прыйдзе па замову, — аддадзім яму","Tell us who’ll come for the order — we’ll hand it to them"],
         "Указать адрес": ["Пазначыць адрас","Enter address"],
         "Указать другой номер": ["Пазначыць іншы нумар","Use another number"],
         "Украина": ["Украіна","Ukraine"],
+        "ул. Свердлова, 22": ["вул. Свярдлова, 22","Sverdlova St, 22"],
         "Улица и дом": ["Вуліца і дом","Street and house"],
         "Улица и дом в {c0}": ["Вуліца і дом у {c0}","Street and house in {c0}"],
+        "Уникальные акции и ×2 баллов": ["Унікальныя акцыі і ×2 балаў","Exclusive deals & 2× points"],
+        "Уникальные акции и промокоды": ["Унікальныя акцыі і промакоды","Exclusive deals & promo codes"],
+        "Уникальные акции и промокоды, ×2 бонусных баллов за каждый заказ и курьер на карте в реальном времени.": ["Унікальныя акцыі і промакоды, ×2 бонусных балаў за кожную замову і кур’ер на карце ў рэальным часе.","Exclusive deals and promo codes, 2× bonus points on every order, and live courier tracking."],
+        "Уникальные акции и промокоды, быстрый повтор любимых блюд и ×2 бонусных баллов за каждый заказ.": ["Унікальныя акцыі і промакоды, хуткі паўтор любімых страў і ×2 бонусных балаў за кожную замову.","Exclusive deals and promo codes, quick reorder of favorites, and 2× bonus points on every order."],
+        "УНП": ["УНП","TIN"],
         "условия сервиса": ["умовы сэрвісу","terms of service"],
         "Условия сервиса": ["Умовы сэрвісу","Terms of service"],
         "Успешно!": ["Паспяхова!","Success!"],
+        "Утка": ["Качка","Duck"],
         "Уточнение адреса доставки": ["Удакладненне адраса дастаўкі","Confirm delivery address"],
         "Уточните адрес": ["Удакладніце адрас","Specify the address"],
         "Уточните адрес доставки": ["Удакладніце адрас дастаўкі","Specify delivery address"],
@@ -23590,8 +23816,11 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Февраль {0}": ["Люты {0}","February {0}"],
         "февраля": ["лютага","February"],
         "Фильтры": ["Фільтры","Filters"],
+        "Фиолетовая зона": ["Фіялетавая зона","Purple zone"],
         "Флора": ["Флора","Flora"],
         "Флора. Цветы и подарки": ["Флора. Кветкі і падарункі","Flora. Flowers & gifts"],
+        "Фото": ["Фота","Photo"],
+        "Фото на месте — не забудьте сохранить": ["Фота на месцы — не забудзьце захаваць","Photo updated — don’t forget to save"],
         "Фузилли с томатами": ["Фузілі з таматамі","Fusilli with tomatoes"],
         "халапеньо": ["халапеньё","jalapeño"],
         "Халапеньо": ["Халапеньё","Jalapeño"],
@@ -23602,9 +23831,11 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Хрустящие вафли, черника, мёд": ["Хрусткія вафлі, чарніцы, мёд","Crispy waffles, blueberries, honey"],
         "Цветные ванильные коржи, сливочный крем, посыпка": ["Каляровыя ванільныя каржы, вяршковы крэм, пасыпка","Colorful vanilla layers, cream, sprinkles"],
         "Цветы": ["Кветкі","Flowers"],
+        "Цветы — теперь и в clever.by": ["Кветкі — цяпер і ў clever.by","Flowers — now on clever.by"],
         "Цветы и подарки": ["Кветкі і падарункі","Flowers & gifts"],
         "Цезарь с курицей": ["Цэзар з курыцай","Chicken Caesar"],
         "Цельнозерновой хлеб, авокадо, яйцо, шпинат": ["Цэльназерневы хлеб, авакада, яйка, шпінат","Whole-grain bread, avocado, egg, spinach"],
+        "Цифры": ["Лічбы","Digits"],
         "Цыплёнок в травах и чесноке, запечённый в чугуне, два соуса": ["Кураня ў травах і часныку, запечанае ў чыгуне, два соусы","Chicken with herbs and garlic, baked in cast iron, two sauces"],
         "Цыплёнок с шампиньонами": ["Кураня з шампіньёнамі","Chicken & mushrooms"],
         "Цыплёнок, запечённый целиком": ["Кураня, запечанае цалкам","Whole roast chicken"],
@@ -23612,6 +23843,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Частые": ["Частыя","Popular"],
         "Чат с поддержкой": ["Чат з падтрымкай","Support chat"],
         "Чек": ["Чэк","Receipt"],
+        "Чек заказа": ["Чэк замовы","Order receipt"],
+        "чек пришёл на почту": ["чэк прыйшоў на пошту","receipt sent by email"],
         "Чем больше заказ, тем дешевле": ["Чым большая замова, тым танней","The bigger the order, the cheaper"],
         "Чем больше заказ, тем дешевле доставка: она плавно уменьшается с каждым рублём — от {0} ⃅, а от {1} ⃅ бесплатна.": ["Чым большая замова, тым танней дастаўка: яна плаўна змяншаецца з кожным рублём — ад {0} ⃅, а ад {1} ⃅ бясплатна.","The bigger the order, the cheaper the delivery: it drops with every ruble — from {0} ⃅, and it’s free from {1} ⃅."],
         "через {0}–{1} мин": ["праз {0}–{1} хв","in {0}–{1} min"],
@@ -23624,7 +23857,11 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Чт": ["Чц","Thu"],
         "Что закажем": ["Што замовім","What shall we order"],
         "Что закажем, друг?": ["Што замовім, сябар?","What shall we order, friend?"],
+        "Что закажем?": ["Што замовім?","What shall we order?"],
+        "Что не едите": ["Што не ясце","Dietary exclusions"],
         "Что не понравилось": ["Што не спадабалася","What you didn’t like"],
+        "Что показать": ["Што паказаць","Show"],
+        "Что присылать": ["Што дасылаць","What to notify"],
         "Что|на ужин?": ["Што|на вячэру?","What’s|for dinner?"],
         "шампиньоны": ["шампіньёны","mushrooms"],
         "Шампиньоны": ["Шампіньёны","Mushrooms"],
@@ -23632,21 +23869,30 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Шарик пломбира": ["Шарык пламбіру","Vanilla ice cream"],
         "Шашлык −{0}%": ["Шашлык −{0}%","Shashlik −{0}%"],
         "Шашлычки на углях": ["Шашлычкі на вуглях","Charcoal skewers"],
+        "Шиитаке": ["Шыітаке","Shiitake"],
         "шт": ["шт","pcs"],
         "Эквадорская роза Freedom, высота {0} см, лента и открытка": ["Эквадорская ружа Freedom, вышыня {0} см, стужка і паштоўка","Ecuadorian Freedom roses, {0} cm tall, ribbon and card"],
+        "Экран приложения": ["Экран дадатку","App screen"],
         "Эл. почта": ["Эл. пошта","Email"],
         "Эстония": ["Эстонія","Estonia"],
         "Этаж": ["Паверх","Floor"],
+        "этаж {0}": ["паверх {0}","floor {0}"],
         "Эти заведения не доставляют в {c0}": ["Гэтыя заклады не дастаўляюць у {c0}","These places don't deliver to {c0}"],
         "Юридическая информация": ["Юрыдычная інфармацыя","Legal information"],
         "Юрий Ч.": ["Юрый Ч.","Yuri Ch."],
         "Яблочный пирог": ["Яблычны пірог","Apple pie"],
         "Язык": ["Мова","Language"],
+        "Яйцо": ["Яйка","Egg"],
         "янв": ["студз","Jan"],
         "Январь": ["Студзень","January"],
         "Январь {0}": ["Студзень {0}","January {0}"],
         "января": ["студзеня","January"],
-        "clever-баллы": ["clever-балы","clever points"]
+        "clever-баллы": ["clever-балы","clever points"],
+        "clever.by — на главную": ["clever.by — на галоўную","clever.by — home"],
+        "Pad Thai · Дополнительно": ["Pad Thai · Дадаткова","Pad Thai · Extras"],
+        "Pad Thai · Начинка": ["Pad Thai · Начынка","Pad Thai · Toppings"],
+        "QR-код для скачивания приложения clever.by": ["QR-код для спампоўвання дадатку clever.by","QR code to download the clever.by app"],
+        "Visa, Mastercard, Белкарт, Мир": ["Visa, Mastercard, Белкарт, Мір","Visa, Mastercard, Belkart, Mir"]
     };
     var I18N_CITY = ["Калинковичах", "Светлогорске", "Барановичах", "Белоозёрске", "Калинковичи", "Новолукомль", "Новолукомле", "Новополоцке", "Светлогорск", "Барановичи", "Белоозёрск", "Волковыске", "Дзержинске", "Новополоцк", "Смолевичах", "Солигорске", "Ивацевичах", "Осиповичах", "Бобруйске", "Волковыск", "Дзержинск", "Молодечно", "Смолевичи", "Солигорск", "Ивацевичи", "Осиповичи", "Витебске", "Могилёве", "Бобруйск", "Борисове", "Браславе", "Глубокое", "Глубоком", "Островец", "Островце", "Поставах", "Дубровно", "Пружанах", "Рогачёве", "Сморгонь", "Сморгони", "Фаниполь", "Фаниполе", "Витебск", "Могилёв", "Борисов", "Браслав", "Городок", "Городке", "Жлобине", "Каменец", "Каменце", "Кобрине", "Ошмянах", "Полоцке", "Поставы", "Пружаны", "Рогачёв", "Слониме", "Минске", "Гродно", "Гомель", "Гомеле", "Бресте", "Барань", "Барани", "Берёза", "Берёзе", "Берёзу", "Жлобин", "Жодино", "Кобрин", "Лепель", "Лепеле", "Миорах", "Мозырь", "Мозыре", "Ошмяны", "Пинске", "Полоцк", "Речица", "Речице", "Речицу", "Слуцке", "Быхове", "Слоним", "Минск", "Брест", "Ветка", "Ветке", "Ветку", "Миоры", "Пинск", "Слуцк", "Быхов", "Лида", "Лиде", "Лиду", "Орша", "Орше", "Оршу"];   // формы городов для шаблонов {c0}
     /* ── Языки (06.11: «добавление языков в настройки профиля. Пробуем сначала понять, какой у пользователя язык по умолчанию —
@@ -23682,7 +23928,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (!a || s == null) return s;
         return s.replace(/\{([cqm]?)(\d+|s)(?::([^}]*))?\}/g, function (m, k, i, forms) {
             if (i === 's') return a.s != null ? a.s : m;
-            if (k) { var x = a[k][+i]; if (x == null) return m; var t = trW(x); return t != null ? t : x; }
+            if (k) { var x = a[k][+i]; if (x == null) return m; var t = trW(x); return t != null ? t : (LANG === 'en' ? trEnFallback(x) : x); }
             var v = a.n[+i]; if (v == null) return m; if (!forms) return v;
             var f = forms.split('|'), n = parseFloat(String(v).replace(',', '.'));
             return f.length === 2 ? (n === 1 ? f[0] : f[1]) : plural(n, f[0], f[1], f[2]);
@@ -23691,8 +23937,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     var I18N_CRE = I18N_CITY.length ? new RegExp('(^|[^А-Яа-яЁё])(' + I18N_CITY.join('|') + ')(?![А-Яа-яЁё])', 'g') : null,
         I18N_MRE = /(^|[^А-Яа-яЁё])(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря|янв|фев|мар|апр|июн|июл|авг|сен|окт|ноя|дек)(?![А-Яа-яЁё])/g,
         I18N_PRE = [], I18N_SUF = [];
-    (function () { for (var k in I18N) { if (/ \{s\}$/.test(k)) I18N_PRE.push([k.slice(0, -4), I18N[k]]); else if (/^\{s\} /.test(k)) I18N_SUF.push([k.slice(4), I18N[k]]); }
-        var L = function (x, y) { return y[0].length - x[0].length; }; I18N_PRE.sort(L); I18N_SUF.sort(L); })();
+    (function () { for (var k in I18N) { if (/ \{s\}$/.test(k)) I18N_PRE.push([k.slice(0, -4), I18N[k]]); else if (/^\{s\} /.test(k)) {
+        var suf = k.slice(4), re = new RegExp('^([\\s\\S]+?) ' + suf.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{\d+\\\}/g, '(\\d+(?:[.,]\\d+)?)') + '$');
+        I18N_SUF.push([suf, I18N[k], re]);
+    } } var L = function (x, y) { return y[0].length - x[0].length; }; I18N_PRE.sort(L); I18N_SUF.sort(L); })();
     function trOne(s) {
         var e = I18N[s]; if (e) return trPick(e);
         var a = { n: [], m: [], c: [], q: [] }, k = s.replace(/\d+(?:[.,]\d+)?/g, function (d) { a.n.push(d); return '{' + (a.n.length - 1) + '}'; });
@@ -23707,14 +23955,14 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         for (var i = 0; i < I18N_PRE.length; i++) { var p = I18N_PRE[i][0]; if (s.length > p.length + 1 && s.charAt(p.length) === ' ' && s.slice(0, p.length) === p) {
             a.s = trAny(s.slice(p.length + 1)); return trPick(I18N_PRE[i][1], a); } }
         // «{s} в заказе», «{s} подтвердил заказ №{0}»: конец — из словаря (числа — шаблоном), начало — отдельно
-        for (var j = 0; j < I18N_SUF.length; j++) { var q = I18N_SUF[j][0], at = k.length - q.length - 1;
-            if (at > 0 && k.charAt(at) === ' ' && k.slice(at + 1) === q && k.slice(0, at).indexOf('{') < 0) { a.s = trAny(s.slice(0, at)); return trPick(I18N_SUF[j][1], a); } }
+        for (var j = 0; j < I18N_SUF.length; j++) { var sm = I18N_SUF[j][2].exec(s);
+            if (sm) { return trPick(I18N_SUF[j][1], { n: sm.slice(2), m: [], c: [], q: [], s: trAny(sm[1]) }); } }
         return null;
     }
-    var TR_ABBR = /(^|[\s(«])(ул|пер|пл|наб|ш|пр|просп|бул|бульв|мкр|туп|ал|сп|тр|кв|корп|под|эт|д|г|Акад|Ген|Марш|Адм|Проф|Лейт|Полк|Кап|[А-ЯЁ])\. /g;   // «ул. Свердлова», «М. Богдановича» — не конец предложения
+    var TR_ABBR = /(^|[\s(«])(ул|пер|пл|наб|ш|пр|просп|бул|бульв|мкр|туп|ал|сп|тр|кв|корп|под|эт|д|г|оф|пом|комн|Акад|Ген|Марш|Адм|Проф|Лейт|Полк|Кап|[А-ЯЁ])\. /g;   // «ул. Свердлова», «М. Богдановича» — не конец предложения
     // по частям: «Доставка · Минск», «Рейтинг 4,7, отзывов 115», «Город: Минск. Сменить»
     function trSplit(core) {
-        var parts = core.replace(TR_ABBR, '$1$2.' + NBS).split(/( · | — | – |, |: |\n|\. )/).map(function (x) { return x.split(NBS).join(' '); });
+        var parts = core.replace(TR_ABBR, '$1$2.' + NBS).split(/( · | — | – |, |: |\n|\. (?=[А-ЯЁA-Z0-9«]))/).map(function (x) { return x.split(NBS).join(' '); });
         if (parts.length < 2) return null;
         var ch = false;
         for (var i = 0; i < parts.length; i += 2) { if (!/[А-Яа-яЁё]/.test(parts[i])) continue; var t = trAff(parts[i]); if (t != null) { parts[i] = t; ch = true; } }
@@ -23724,11 +23972,23 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function trAff(x) {
         var r = trOne(x); if (r != null) return r;
         if (isMeName(x)) return nameLoc(x);
+        var rn = /^([А-ЯЁ][а-яё]+) ([А-ЯЁ])\.$/.exec(x);
+        if (rn) return nameLoc(rn[1]) + ' ' + (LANG === 'en' ? latin(rn[2]).toUpperCase() : rn[2]) + '.';
+        var lg = /^(ООО|ЗАО|ОАО|ОДО|ЧТУП|ЧУП|УП)\s*«([^»]+)»$/.exec(x);
+        if (lg) {
+            var lfEn = { 'ООО': 'LLC', 'ЗАО': 'CJSC', 'ОАО': 'OJSC', 'ОДО': 'ALC', 'ЧТУП': 'UE', 'ЧУП': 'UE', 'УП': 'UE' };
+            var lfBe = { 'ООО': 'ТАА', 'ЗАО': 'ЗАТ', 'ОАО': 'ААТ', 'ОДО': 'ТДА', 'ЧТУП': 'ПТУП', 'ЧУП': 'ПУП', 'УП': 'УП' };
+            return LANG === 'en' ? lfEn[lg[1]] + ' «' + latin(lg[2]) + '»' : lfBe[lg[1]] + ' «' + lg[2] + '»';
+        }
+        var ip = /^ИП ([А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ]\.){1,2})$/.exec(x);
+        if (ip) return LANG === 'en' ? 'IE ' + latin(ip[1]) : 'ІП ' + ip[1];
+        var rm = /^(оф|пом|комн)\. (\S+)$/.exec(x);
+        if (rm) return LANG === 'en' ? ({ 'оф': 'office', 'пом': 'unit', 'комн': 'room' }[rm[1]] + ' ' + latin(rm[2]).toUpperCase()) : ({ 'оф': 'оф.', 'пом': 'пам.', 'комн': 'пак.' }[rm[1]] + ' ' + rm[2]);
         var pm = /^([\s\S]*?[^?!.…])([?!.…]+)$/.exec(x);   // «Артём?» — имя или фраза со знаком в конце
         if (pm && ((r = trOne(pm[1])) != null || (isMeName(pm[1]) && (r = nameLoc(pm[1]))))) return r + pm[2];
         if ((r = trStreet(x)) != null) return r;   // улица — по правилам адреса (trStreet)
-        if (LANG === 'en' && /^\d+[А-Яа-яЁё]{1,2}$/.test(x)) return latin(x).toUpperCase();   // дом с буквой: «117А» → «117A»
-        var m = /^(\d+ × |· )?([\s\S]*?)( ·| —)?$/.exec(x);
+        if (LANG === 'en' && /^\d+[А-Яа-яЁё]{1,2}(?:-\d+)?$/.test(x)) return latin(x).toUpperCase();   // дом с буквой: «117А» → «117A», «77Л-2» → «77L-2»
+        var m = /^(\d+ × |· )?([\s\S]*?)( × \d+| ·| —)?$/.exec(x);
         if (m && (m[1] || m[3]) && m[2]) { var t = trOne(m[2]); if (t == null) t = trStreet(m[2]); if (t == null) t = trSplit(m[2]); if (t != null) return (m[1] || '') + t + (m[3] || ''); }
         return null;
     }
@@ -23754,11 +24014,34 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         }).join('');
     }
     function isMeName(x) { return !!x && (x === S.me.first || x === S.me.last || x === fullName()); }
+    // Правила транслитерации непереведённого контента для en-интерфейса (29.11): ни одной кириллической буквы в en
+    function trEnFallback(s) {
+        if (!s || !/[А-Яа-яЁёІіЎў]/.test(s)) return s;
+        var o = s
+            .replace(/ООО\s*«([^»]+)»/g, function (_, n) { return 'LLC «' + latin(n) + '»'; })
+            .replace(/ЗАО\s*«([^»]+)»/g, function (_, n) { return 'CJSC «' + latin(n) + '»'; })
+            .replace(/ОАО\s*«([^»]+)»/g, function (_, n) { return 'OJSC «' + latin(n) + '»'; })
+            .replace(/ОДО\s*«([^»]+)»/g, function (_, n) { return 'ALC «' + latin(n) + '»'; })
+            .replace(/(?:ЧТУП|ЧУП|УП)\s*«([^»]+)»/g, function (_, n) { return 'UE «' + latin(n) + '»'; })
+            .replace(/(^|[\s(])ИП\s+([А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ]\.){1,2})/g, function (_, p, n) { return p + 'IE ' + latin(n); })
+            .replace(/(?:ТРЦ|ТРК|ТЦ)\s*«([^»]+)»/g, function (_, n) { return latin(n) + ' Mall'; })
+            .replace(/БЦ\s*«([^»]+)»/g, function (_, n) { return latin(n) + ' Business Center'; })
+            .replace(/(^|[\s(·])УНП(?![А-Яа-яЁё])/g, '$1TIN')
+            .replace(/(^|[\s,(])г\.\s*([А-ЯЁ][а-яё-]+)(?![А-Яа-яЁё])/g, function (_, p, c) { var t = trW(c); return p + (t != null ? t : latin(c)); })
+            .replace(/(^|[\s,(])(оф|пом|комн|кв|корп|под|эт)\.\s*(\S+)/gi, function (_, p, k, v) {
+                var mp = { 'оф': 'office', 'пом': 'unit', 'комн': 'room', 'кв': 'apt', 'корп': 'bldg', 'под': 'entr.', 'эт': 'fl.' };
+                return p + mp[k.toLowerCase()] + ' ' + latin(v).replace(/^(\d+)([a-z]+)/, function (a, d, l) { return d + l.toUpperCase(); });
+            })
+            .replace(/№\s*(?=\d)/g, '#');
+        var st = trStreet(o); if (st != null) o = st;
+        return /[А-Яа-яЁёІіЎў]/.test(o) ? latin(o) : o;
+    }
     function tr(src) {
-        if (!I18N || !LANG || LANG === 'ru' || !src || !/[А-Яа-яЁё]/.test(src)) return src;   // словарь ещё не готов (заставка на старте) — как есть
+        if (!I18N || !LANG || LANG === 'ru' || !src || !/[А-Яа-яЁёІіЎў]/.test(src)) return src;   // словарь ещё не готов (заставка на старте) — как есть
         var C = TRC[LANG] || (TRC[LANG] = {}); if (Object.prototype.hasOwnProperty.call(C, src)) return C[src];
-        var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(src), core = m[2].replace(/[\u00a0\u202f]/g, ' ').replace(/[ \t]+/g, ' '), r = trAff(core);
+        var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(src), core = m[2].replace(/\u2060/g, '').replace(/[\u00a0\u202f]/g, ' ').replace(/[ \t]+/g, ' '), r = trAff(core);
         if (r == null) r = trSplit(core);
+        if (LANG === 'en') { var res = r == null ? core : r; if (/[А-Яа-яЁёІіЎў]/.test(res)) r = trEnFallback(res); }
         return (C[src] = r == null ? src : m[1] + r + m[3]);
     }
     function typoNew(n) { var p = n.parentNode; return !trSkip(n) && !(p && p.closest && p.closest('.has-map, .csheet, .scroll--ghost')) && (p && p.closest && p.closest('.dls__t, .promo__sub, .ups b') ? 'bal' : true); }   // 'bal' — узкие заголовки без склейки последнего слова с предыдущим   // правила типографики 17.11 (typo, wid)
@@ -23809,6 +24092,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             });
         });
         dealFit();   // плашки акций — по ширине нового текста
+        if (Desk && Desk.syncTitle) Desk.syncTitle(); else document.title = LANG === 'ru' ? 'Новый clever.by' : tr('Новый clever.by');
     }
     /* выбрали язык (06.11: «при переключении языков весь интерфейс некрасиво моргает — нужно потушить его и красиво зажечь обратно,
        с эффектом»): галочка сразу рисуется у нового; свет гаснет волной к выбранной строке — дальние блоки первыми, — язык меняется,

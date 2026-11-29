@@ -869,12 +869,13 @@ window.cleverDesk = function (A) {
         return base;
     }
     function navTitle(st) {
+        var baseT = A.tr ? A.tr(BASE_TITLE) : BASE_TITLE;
         if (st.page === 'rest') {
             var r = A.rest && A.rest(st.id);
-            document.title = r ? r.name + ' — clever.by' : BASE_TITLE;
+            document.title = r ? (A.tr ? A.tr(r.name) : r.name) + ' — clever.by' : baseT;
         } else if (st.tab === 'search') document.title = (A.tr ? A.tr('Поиск') : 'Поиск') + ' — clever.by';
         else if (st.tab === 'profile') document.title = (A.tr ? A.tr('Профиль') : 'Профиль') + ' — clever.by';
-        else document.title = BASE_TITLE;
+        else document.title = baseT;
     }
     function deskNavSync() {
         if (!deskOn() || fromPop) return;
@@ -3004,5 +3005,5 @@ window.cleverDesk = function (A) {
         }).observe(sh, { attributes: true, attributeFilter: ['class'] });
     })();
 
-    return { kind: deskKind, chrome: deskChrome, close: deskClose, cartToggle: deskCartToggle, dishAdded: deskDishAdded, askAddr: askAddr, cartSync: deskCartSync, cartBag: deskCartBag, syncDish: deskDishSync, restScroll: deskRestScroll, openApp: openAppModal, closeApp: closeAppModal };
+    return { kind: deskKind, chrome: deskChrome, close: deskClose, cartToggle: deskCartToggle, dishAdded: deskDishAdded, askAddr: askAddr, cartSync: deskCartSync, cartBag: deskCartBag, syncDish: deskDishSync, restScroll: deskRestScroll, openApp: openAppModal, closeApp: closeAppModal, syncTitle: function () { navTitle(navStateNow()); } };
 };
