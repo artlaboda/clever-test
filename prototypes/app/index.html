@@ -6901,7 +6901,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '30.11 · 19:23';
+    var BUILD = '30.11 · 19:33';
 
     /* ── состояние ── */
     var S = {
@@ -20768,7 +20768,38 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         lemon:           { name: 'Лимон', add: 1.20 },
         cherry_topping:  { name: 'Топпинг «Вишня»', add: 2.00 },
         strawberry_topping: { name: 'Топпинг «Клубника»', add: 2.00 },
-        raspberry_topping:  { name: 'Топпинг «Малина»', add: 2.00 }
+        raspberry_topping:  { name: 'Топпинг «Малина»', add: 2.00 },
+        garlic_sauce:       { name: 'Чесночный соус', add: 1.50 },
+        bbq_sauce:          { name: 'Соус «Барбекю»', add: 1.50 },
+        ketchup:            { name: 'Кетчуп', add: 1.50 },
+        mustard_sauce:      { name: 'Горчичный соус', add: 1.50 },
+        hot_sauce:          { name: 'Острый соус', add: 1.50 },
+        sweet_chili:        { name: 'Сладкий чили', add: 1.80 },
+        sweet_sour:         { name: 'Кисло-сладкий соус', add: 1.80 },
+        mayo:               { name: 'Майонез', add: 1.50 },
+        sour_cream:         { name: 'Сметана', add: 1.80 },
+        burger_sauce:       { name: 'Соус «Бургер»', add: 1.80 },
+        teriyaki_sauce:     { name: 'Соус «Терияки»', add: 1.80 },
+        spicy_sauce:        { name: 'Соус «Спайси»', add: 1.80 },
+        peanut_sesame_sauce: { name: 'Кунжутно-ореховый соус', add: 2.20 },
+        curry_sauce:        { name: 'Соус «Карри»', add: 1.80 },
+        soy_sauce:          { name: 'Соевый соус', add: 1.50 },
+        unagi_sauce:        { name: 'Соус «Унаги»', add: 2.00 },
+        mushroom_sauce:     { name: 'Грибной соус', add: 2.20 },
+        adjika:             { name: 'Аджика', add: 1.80 },
+        caesar_sauce:       { name: 'Соус «Цезарь»', add: 2.00 },
+        tartar_sauce:       { name: 'Соус «Тартар»', add: 2.00 },
+        balsamic:           { name: 'Соус «Бальзамик»', add: 2.00 },
+        lingonberry_sauce:  { name: 'Брусничный соус', add: 2.20 },
+        ranch_sauce:        { name: 'Соус «Ранч»', add: 2.00 },
+        horseradish:        { name: 'Хрен', add: 1.50 },
+        satsebeli:          { name: 'Соус «Сацибели»', add: 2.00 },
+        tkemali:            { name: 'Соус «Ткемали»', add: 2.00 },
+        salsa_sauce:        { name: 'Соус «Сальса»', add: 2.20 },
+        demiglace:          { name: 'Соус «Демиглас»', add: 2.50 },
+        chimichurri:        { name: 'Соус «Чимичурри»', add: 2.50 },
+        tomyum_sauce:       { name: 'Соус «Том-Ям»', add: 2.50 },
+        olive_oil:          { name: 'Оливковое масло', add: 2.00 }
     };
     var DEV_ADDON_GROUPS = [
         { t: 'Овощи, грибы и зелень', keys: ['olives', 'onion', 'jalapeno', 'mushrooms', 'pickles', 'pt_broccoli', 'pt_shiitake', 'pt_muer', 'pt_spicy', 'pt_cucumber', 'pt_corn', 'pt_fried_onion', 'pt_edamame', 'pickled_onion', 'korean_carrot', 'tomato', 'bell_pepper', 'white_onion', 'cabbage', 'chuka', 'iceberg', 'honey_mushrooms', 'cherry_tomato', 'avocado', 'caramel_onion', 'pickled_carrot', 'daikon', 'beans', 'greens'] },
@@ -20777,7 +20808,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { t: 'Морепродукты и азиатские добавки', keys: ['pt_seafood', 'pt_shrimp', 'pt_salmon', 'pt_tofu', 'pt_egg', 'ginger', 'wasabi', 'mussels', 'tuna', 'snow_crab', 'tempura_shrimp', 'tobiko', 'nori'] },
         { t: 'Хрустящие, сытные и хлеб', keys: ['pt_peanut', 'fries', 'flatbread', 'onion_rings', 'potato_sticks', 'nachos', 'croutons', 'butter'] },
         { t: 'Сладкие топпинги и фрукты', keys: ['icecream', 'blueberry', 'maple', 'caramel', 'pt_pineapple', 'condensed_milk', 'boiled_condensed', 'jam', 'choco_topping', 'honey', 'banana', 'lemon', 'cherry_topping', 'strawberry_topping', 'raspberry_topping'] },
-        { t: 'Соусы', keys: ['cheese_sauce', 'pt_sauce'] }
+        { t: 'Соусы', keys: ['cheese_sauce', 'pt_sauce', 'garlic_sauce', 'bbq_sauce', 'ketchup', 'mustard_sauce', 'hot_sauce', 'sweet_chili', 'sweet_sour', 'mayo', 'sour_cream', 'burger_sauce', 'teriyaki_sauce', 'spicy_sauce', 'peanut_sesame_sauce', 'curry_sauce', 'soy_sauce', 'unagi_sauce', 'mushroom_sauce', 'adjika', 'caesar_sauce', 'tartar_sauce', 'balsamic', 'lingonberry_sauce', 'ranch_sauce', 'horseradish', 'satsebeli', 'tkemali', 'salsa_sauce', 'demiglace', 'chimichurri', 'tomyum_sauce', 'olive_oil'] }
     ];
     function devAddonById(k) { return ADDONS[k] || DEV_EXTRA_ADDONS[k] || null; }
     function devAddonsHtml() {
@@ -22547,15 +22578,46 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
 
     // словарь переводов: русская строка интерфейса → [беларуская, English]; {0} — число из оригинала, {0:форма|формы} — форма по числу
     var I18N = {
+        "Аджика": ["Аджыка","Adjika"],
         "Банан": ["Банан","Banana"],
+        "Брусничный соус": ["Бруснічны соус","Lingonberry sauce"],
         "Варёная сгущёнка": ["Вараная згушчонка","Dulce de leche"],
+        "Горчичный соус": ["Гарчычны соус","Mustard sauce"],
+        "Грибной соус": ["Грыбны соус","Mushroom sauce"],
         "Джем": ["Джэм","Jam"],
+        "Кетчуп": ["Кетчуп","Ketchup"],
+        "Кисло-сладкий соус": ["Кісла-салодкі соус","Sweet & sour sauce"],
+        "Кунжутно-ореховый соус": ["Кунжутна-арэхавы соус","Sesame peanut sauce"],
         "Лимон": ["Лімон","Lemon"],
+        "Майонез": ["Маянэз","Mayonnaise"],
         "Мёд": ["Мёд","Honey"],
+        "Оливковое масло": ["Аліўкавы алей","Olive oil"],
+        "Острый соус": ["Востры соус","Hot sauce"],
         "Сгущённое молоко": ["Згушчанае малако","Condensed milk"],
+        "Сладкий чили": ["Салодкі чылі","Sweet chili"],
+        "Сметана": ["Смятана","Sour cream"],
+        "Соевый соус": ["Соевы соус","Soy sauce"],
+        "Соус «Бальзамик»": ["Соус «Бальзамік»","Balsamic glaze"],
+        "Соус «Барбекю»": ["Соус «Барбекю»","BBQ sauce"],
+        "Соус «Бургер»": ["Соус «Бургер»","Burger sauce"],
+        "Соус «Демиглас»": ["Соус «Дэміглас»","Demi-glace sauce"],
+        "Соус «Карри»": ["Соус «Кары»","Curry sauce"],
+        "Соус «Ранч»": ["Соус «Ранч»","Ranch dressing"],
+        "Соус «Сальса»": ["Соус «Сальса»","Salsa"],
+        "Соус «Сацибели»": ["Соус «Сацыбелі»","Satsebeli sauce"],
+        "Соус «Спайси»": ["Соус «Спайсі»","Spicy mayo"],
+        "Соус «Тартар»": ["Соус «Тартар»","Tartar sauce"],
+        "Соус «Терияки»": ["Соус «Тэрыякі»","Teriyaki sauce"],
+        "Соус «Ткемали»": ["Соус «Ткемалі»","Tkemali sauce"],
+        "Соус «Том-Ям»": ["Соус «Том-Ям»","Tom Yum sauce"],
+        "Соус «Унаги»": ["Соус «Унагі»","Unagi sauce"],
+        "Соус «Цезарь»": ["Соус «Цэзар»","Caesar dressing"],
+        "Соус «Чимичурри»": ["Соус «Чымічуры»","Chimichurri sauce"],
         "Топпинг «Вишня»": ["Топінг «Вішня»","Cherry topping"],
         "Топпинг «Клубника»": ["Топінг «Клубніцы»","Strawberry topping"],
         "Топпинг «Малина»": ["Топінг «Маліна»","Raspberry topping"],
+        "Хрен": ["Хрэн","Horseradish"],
+        "Чесночный соус": ["Часночны соус","Garlic sauce"],
         "Шоколадный топпинг": ["Шакаладны топінг","Chocolate topping"],
         "— без комментариев": ["— без каментароў","— no comments"],
         "— и доставка будет бесплатной": ["— і дастаўка будзе бясплатнай","more and delivery is free"],
