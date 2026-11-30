@@ -6901,7 +6901,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '29.11 · 12:22';
+    var BUILD = '30.11 · 18:45';
 
     /* ── состояние ── */
     var S = {
@@ -20707,16 +20707,38 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, hand); else hand(); } catch (e) { hand(); }
     }
     var devAddonQ = {};
+    // дополнительные добавки (только для превью в «Для разработчика», на сайте не включены)
+    var DEV_EXTRA_ADDONS = {
+        pickled_onion:   { name: 'Лук маринованный', add: 1.50 },
+        korean_carrot:   { name: 'Морковь по-корейски', add: 1.80 },
+        tomato:          { name: 'Помидоры', add: 2.00 },
+        bell_pepper:     { name: 'Перец болгарский', add: 2.00 },
+        white_onion:     { name: 'Лук белый свежий', add: 1.20 },
+        cabbage:         { name: 'Капуста', add: 1.20 },
+        chuka:           { name: 'Салат чука', add: 3.50 },
+        iceberg:         { name: 'Салат «Айсберг»', add: 1.80 },
+        honey_mushrooms: { name: 'Грибы опята', add: 2.50 },
+        cherry_tomato:   { name: 'Томаты черри', add: 2.50 },
+        avocado:         { name: 'Авокадо', add: 4.50 },
+        caramel_onion:   { name: 'Лук карамелизированный', add: 2.00 },
+        pickled_carrot:  { name: 'Маринованная морковь', add: 1.50 },
+        daikon:          { name: 'Дайкон', add: 1.80 },
+        beans:           { name: 'Фасоль', add: 1.80 },
+        greens:          { name: 'Зелень', add: 1.20 }
+    };
+    var DEV_ADDON_GROUPS = [
+        { t: 'Овощи, грибы и зелень', keys: ['olives', 'onion', 'jalapeno', 'mushrooms', 'pickles', 'pt_broccoli', 'pt_shiitake', 'pt_muer', 'pt_spicy', 'pt_cucumber', 'pt_corn', 'pt_fried_onion', 'pt_edamame', 'pickled_onion', 'korean_carrot', 'tomato', 'bell_pepper', 'white_onion', 'cabbage', 'chuka', 'iceberg', 'honey_mushrooms', 'cherry_tomato', 'avocado', 'caramel_onion', 'pickled_carrot', 'daikon', 'beans', 'greens'] },
+        { t: 'Сыры', keys: ['mozzarella', 'cheddar', 'pt_parmesan'] },
+        { t: 'Мясо, колбасы и котлеты', keys: ['bacon', 'pt_bacon', 'pt_chicken', 'pt_pork', 'pt_beef', 'pt_duck', 'pt_popcorn', 'pt_sausage'] },
+        { t: 'Морепродукты и азиатские добавки', keys: ['pt_seafood', 'pt_shrimp', 'pt_salmon', 'pt_tofu', 'pt_egg'] },
+        { t: 'Хрустящие, сытные и хлеб', keys: ['pt_peanut'] },
+        { t: 'Сладкие топпинги и фрукты', keys: ['icecream', 'blueberry', 'maple', 'caramel', 'pt_pineapple'] },
+        { t: 'Соусы', keys: ['cheese_sauce', 'pt_sauce'] }
+    ];
+    function devAddonById(k) { return ADDONS[k] || DEV_EXTRA_ADDONS[k] || null; }
     function devAddonsHtml() {
-        var groups = [
-            { t: 'Пицца', keys: ADDON_PIZZA },
-            { t: 'Бургеры и стритфуд', keys: ['cheddar', 'pickles', 'cheese_sauce'] },
-            { t: 'Топпинги', keys: ADDON_SWEET },
-            { t: 'Pad Thai · Дополнительно', keys: ['pt_sauce'] },
-            { t: 'Pad Thai · Начинка', keys: ADDON_PT_WOK }
-        ];
         var mkCard = function (k) {
-            var a = ADDONS[k]; if (!a) return '';
+            var a = devAddonById(k); if (!a) return '';
             var q = devAddonQ[k] || 0;
             var priceStr = '+' + moneyShort(a.add) + '\u00a0' + BYN;
             return '<div class="dev-addon' + (q > 0 ? ' is-on' : '') + '" data-id="' + k + '" data-qty="' + q + '">' +
@@ -20737,7 +20759,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
                 '</span>' +
             '</div>';
         };
-        return '<div class="dev-addons">' + groups.map(function (g) {
+        return '<div class="dev-addons">' + DEV_ADDON_GROUPS.map(function (g) {
             return '<div class="dev-addons__grp">' +
                 '<div class="dev-addons__head"><h3>' + esc(g.t) + '</h3><small class="num">' + g.keys.length + '</small></div>' +
                 '<div class="dev-addons__grid">' + g.keys.map(mkCard).join('') + '</div>' +
@@ -20745,7 +20767,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         }).join('') + '</div>';
     }
     function devAddonTap(id, d, btn) {
-        if (!ADDONS[id]) return;
+        if (!devAddonById(id)) return;
         var prev = devAddonQ[id] || 0, next = Math.max(0, Math.min(5, prev + (d < 0 ? -1 : 1)));
         if (next === prev) return;
         if (next) devAddonQ[id] = next; else delete devAddonQ[id];
@@ -20765,6 +20787,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (fxBtn) fxPress(fxBtn, d < 0 ? -1 : 1);
     }
     function renderDev() {
+        var devTotalAddons = DEV_ADDON_GROUPS.reduce(function (s, g) { return s + g.keys.length; }, 0);
         var h = '<div class="bar"><button type="button" class="ibtn" data-act="back" aria-label="Назад">' + ic('i-back') + '</button><div class="bar__title">Для разработчика</div><span></span></div>' +
             '<div class="scroll"><p class="dev__note">Скрытые настройки для разработки и проверки. Сюда — пять касаний подряд по строке «сборка» внизу профиля</p>' +
             '<div class="sec"><div class="list"><div class="lrow lrow--set">' + ic('i-doc') + '<span>Мои настройки</span><button type="button" class="btn2" data-act="dev-export">Скопировать</button>' +
@@ -20791,7 +20814,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
                 return '<div class="lrow lrow--set">' + ic('i-check') + '<span>' + esc(q.name) + ' ' + esc(q.v) + '</span><a class="btn2" href="' + q.url + '" target="_blank" rel="noopener">Открыть</a>' +
                     '<small class="lrow__note">' + (q.note ? esc(q.note) + '. ' : '') + 'Зафиксирована ' + q.date + ' (README → «Версии»): копия на onrender — открыть и сравнить с тем, что сейчас</small></div>';
             }).join('') + '</div></div>' +
-            '<p class="dev__note">Картинки добавок — все 37 карточек в стиле сайта (пока только здесь, на сайте не включены)</p>' +
+            '<p class="dev__note">Картинки добавок по разделам (' + devTotalAddons + ' шт., пока только здесь — на сайте не включены)</p>' +
             devAddonsHtml() +
             '<p class="endnote">сборка ' + BUILD + ' · ' + VERSIONS.filter(function (q) { return verOf(q.id) === q.v; }).map(function (q) { return q.name.toLowerCase() + ' ' + q.v; }).join(' · ') + '</p><div style="height:120px"></div></div>';
         var dev = document.getElementById('s-dev'), sc0 = dev.querySelector('.scroll'), y0 = sc0 ? sc0.scrollTop : 0;
@@ -22591,6 +22614,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Август": ["Жнівень","August"],
         "Август {0}": ["Жнівень {0}","August {0}"],
         "августа": ["жніўня","August"],
+        "Авокадо": ["Авакада","Avocado"],
         "Авто": ["Аўта","Auto"],
         "Авторизация": ["Аўтарызацыя","Sign in"],
         "Администратор — ООО «КартэБай», владелец платформы clever.by. Ретейлер — заведение, которое готовит и продаёт блюда. Участник — вы.": ["Адміністратар — ТАА «КартэБай», уладальнік платформы clever.by. Рытэйлер — заклад, які гатуе і прадае стравы. Удзельнік — вы.","The Administrator is KarteBay LLC, owner of the clever.by platform. The Retailer is the restaurant that cooks and sells the dishes. The Participant is you."],
@@ -22839,12 +22863,14 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Готово: напишем, когда курьер подъедет": ["Гатова: напішам, калі кур’ер пад’едзе","Done: we’ll message you when the courier arrives"],
         "Гриб муэр": ["Грыб муэр","Wood ear mushroom"],
         "Грибы": ["Грыбы","Mushrooms"],
+        "Грибы опята": ["Грыбы апенькі","Honey mushrooms"],
         "Гриль": ["Грыль","Grill"],
         "Гриль −{0}%": ["Грыль −{0}%","Grill −{0}%"],
         "Гродно": ["Гродна","Grodno"],
         "Грузия": ["Грузія","Georgia"],
         "Да, верно": ["Так, правільна","Yes, correct"],
         "Давай закажем?": ["Давай замовім?","Shall we order?"],
+        "Дайкон": ["Дайкон","Daikon radish"],
         "Далее": ["Далей","Next"],
         "Дарим −{0}% на выходные": ["Дорым −{0}% на выхадныя","Enjoy −{0}% off this weekend"],
         "Дата": ["Дата","Date"],
@@ -23006,6 +23032,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Здесь, на карте": ["Тут, на карце","Here on the map"],
         "Здравствуйте, Артём! Я Оля из поддержки clever.by. Чем помочь?": ["Добры дзень, Арцём! Я Оля з падтрымкі clever.by. Чым дапамагчы?","Hello, Artyom! I’m Olya from clever.by support. How can I help?"],
         "Зелёная зона": ["Зялёная зона","Green zone"],
+        "Зелень": ["Зеляніна","Fresh herbs"],
         "Зови|друзей!": ["Кліч|сяброў!","Call|your friends!"],
         "Зона доставки": ["Зона дастаўкі","Delivery area"],
         "и доставка будет бесплатной": ["і дастаўка будзе бясплатнай","for free delivery"],
@@ -23062,6 +23089,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Каменце": ["Камянцы","Kamenets"],
         "Кантри": ["Кантры","Country"],
         "Кантри отличная. Манхеттен в этот раз была суховата.": ["Кантры выдатная. Манхэтэн гэтым разам была сухаватая.","Country is excellent. Manhattan was a bit dry this time."],
+        "Капуста": ["Капуста","Cabbage"],
         "Карта {s}": ["Карта {s}","Card {s}"],
         "Карта не добавлена": ["Карта не дададзена","No card added"],
         "Карта не загрузилась. Проверьте интернет": ["Карта не загрузілася. Праверце інтэрнэт","The map didn’t load. Check your connection"],
@@ -23152,6 +23180,9 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Лосось": ["Ласось","Salmon"],
         "Лосось на гриле": ["Ласось на грылі","Grilled salmon"],
         "Лук": ["Цыбуля","Onion"],
+        "Лук белый свежий": ["Цыбуля белая свежая","Fresh white onion"],
+        "Лук карамелизированный": ["Цыбуля карамелізаваная","Caramelized onion"],
+        "Лук маринованный": ["Цыбуля марынаваная","Pickled onion"],
         "Лук фри": ["Цыбуля фры","Crispy fried onion"],
         "Май": ["Травень","May"],
         "Май {0}": ["Травень {0}","May {0}"],
@@ -23161,6 +23192,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Манхеттен": ["Манхэтэн","Manhattan"],
         "мар": ["сак","Mar"],
         "Марина Ю.": ["Марына Ю.","Marina Yu."],
+        "Маринованная морковь": ["Марынаваная морква","Pickled carrot"],
         "Март": ["Сакавік","March"],
         "Март {0}": ["Сакавік {0}","March {0}"],
         "марта": ["сакавіка","March"],
@@ -23202,11 +23234,14 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Мой профиль": ["Мой профіль","My profile"],
         "Молодечно": ["Маладзечна","Molodechno"],
         "Морепродукты": ["Морапрадукты","Seafood"],
+        "Морепродукты и азиатские добавки": ["Морапрадукты і азіяцкія дадаткі","Seafood & Asian add-ons"],
+        "Морковь по-корейски": ["Морква па-карэйску","Korean spiced carrot"],
         "Морской коктейль": ["Марскі кактэйль","Seafood mix"],
         "моцарелла": ["мацарэла","mozzarella"],
         "Моцарелла": ["Мацарэла","Mozzarella"],
         "Моцарелла в панировке со сладким чили": ["Моцарэла ў паніроўцы з салодкім чылі","Breaded mozzarella with sweet chili"],
         "Моцарелла, чеддер, пармезан, дор блю, сливочный сыр": ["Моцарэла, чэдэр, пармезан, дор блю, вяршковы сыр","Mozzarella, cheddar, parmesan, dor blue, cream cheese"],
+        "Мясо, колбасы и котлеты": ["Мяса, каўбасы і катлеты","Meat, sausages & patties"],
         "На {0} шт": ["На {0} шт","For {0} pcs"],
         "на 100 г": ["на 100 г","per 100 g"],
         "На 100 г": ["На 100 г","Per 100 g"],
@@ -23324,6 +23359,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Обычно по субботам": ["Звычайна па суботах","Usually on Saturdays"],
         "Обычно по четвергам": ["Звычайна па чацвяргах","Usually on Thursdays"],
         "Обычно утром": ["Звычайна раніцай","Usually in the morning"],
+        "Овощи, грибы и зелень": ["Гародніна, грыбы і зеляніна","Vegetables, mushrooms & herbs"],
         "Огурец": ["Агурок","Cucumber"],
         "огурчики": ["агурочкі","pickles"],
         "Огурчики": ["Агурочкі","Pickles"],
@@ -23425,6 +23461,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Перерыв?|Перекус!": ["Перапынак?|Перакус!","Break?|Snack!"],
         "Пересолено": ["Перасолена","Too salty"],
         "Пересолили, есть трудно": ["Перасалілі, есці цяжка","Oversalted, hard to eat"],
+        "Перец болгарский": ["Перац балгарскі","Bell pepper"],
         "Перчик поздравит вас в этот день — одно тёплое сообщение и подарок, без рассылок.": ["Перчык павіншуе вас у гэты дзень — адно цёплае паведамленне і падарунак, без рассылак.","Pepper will greet you on your birthday — one warm message and a gift, no spam."],
         "Перчик поздравит вас в этот день. Одно тёплое сообщение — без рассылок.": ["Перчык павіншуе вас у гэты дзень. Адно цёплае паведамленне — без рассылак.","Pepper will wish you a happy birthday. One warm message, no spam."],
         "Песочное тесто, печёные яблоки с корицей, хрустящая крошка": ["Пясочнае цеста, печаныя яблыкі з карыцай, хрусткая крошка","Shortcrust pastry, baked apples with cinnamon, crunchy crumble"],
@@ -23510,6 +23547,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Пользовательское соглашение": ["Карыстальніцкае пагадненне","User agreement"],
         "Польша": ["Польшча","Poland"],
         "Пометим такие блюда в меню, чтобы не ошибиться с заказом.": ["Пазначым такія стравы ў меню, каб не памыліцца з замовай.","We’ll mark such dishes in the menu so you don’t order them by mistake."],
+        "Помидоры": ["Памідоры","Tomatoes"],
         "Поможем с заказом, доставкой или оплатой": ["Дапаможам з замовай, дастаўкай або аплатай","We’ll help with your order, delivery, or payment"],
         "Помощь": ["Дапамога","Help"],
         "Помятые": ["Памятыя","Crumpled"],
@@ -23608,6 +23646,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "С {0} ⃅": ["З {0} ⃅","From {0} ⃅"],
         "С {0}:{1} до {2}:{3} уведомления придут тихо": ["З {0}:{1} да {2}:{3} апавяшчэнні прыйдуць ціха","Notifications arrive silently from {0}:{1} to {2}:{3}"],
         "С текстом": ["З тэкстам","With text"],
+        "Салат «Айсберг»": ["Салата «Айсберг»","Iceberg lettuce"],
+        "Салат чука": ["Салата чука","Chuka seaweed salad"],
         "Салаты и боулы": ["Салаты і боўлы","Salads & bowls"],
         "самовывоз": ["самавываз","pickup"],
         "Самовывоз": ["Самавываз","Pickup"],
@@ -23663,6 +23703,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Скопировать номер": ["Скапіяваць нумар","Copy number"],
         "Скопировать промокод": ["Скапіраваць прамакод","Copy promo code"],
         "Скоро — для иностранных студентов:": ["Хутка — для замежных студэнтаў:","Coming soon — for international students:"],
+        "Сладкие топпинги и фрукты": ["Салодкія топінгі і садавіна","Sweet toppings & fruit"],
         "Следить за заказом": ["Сачыць за замовай","Track order"],
         "Следующее фото": ["Наступнае фота","Next photo"],
         "Слоним": ["Слонім","Slonim"],
@@ -23697,6 +23738,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Сообщить, когда курьер подъедет?": ["Паведаміць, калі кур’ер пад’едзе?","Notify you when the courier arrives?"],
         "Соус к шашлыку": ["Соус да шашлыку","Shashlik sauce"],
         "Соус к шашлыку в подарок": ["Соус да шашлыку ў падарунак","Free shashlik sauce"],
+        "Соусы": ["Соусы","Sauces"],
         "Сохранить": ["Захаваць","Save"],
         "Сохранить адрес": ["Захаваць адрас","Save address"],
         "Спасибо — передадим заведению": ["Дзякуй — перададзім установе","Thanks — we’ll pass this on to the restaurant"],
@@ -23732,6 +23774,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Сырные палочки": ["Сырныя палачкі","Cheese sticks"],
         "сырный соус": ["сырны соус","cheese sauce"],
         "Сырный соус": ["Сырны соус","Cheese sauce"],
+        "Сыры": ["Сыры","Cheeses"],
         "Сюда «{q0}» не доставляет": ["Сюды «{q0}» не дастаўляе","«{q0}» doesn’t deliver here"],
         "Сюда «{q0}» не доставляет. Выберите адрес в {c0}, и заказ можно будет оформить.": ["Сюды «{q0}» не дастаўляе. Выберыце адрас у {c0}, і замову можна будзе аформіць.","«{q0}» doesn’t deliver here. Choose an address in {c0} to place the order."],
         "Таких отзывов пока нет": ["Такіх водгукаў пакуль няма","No such reviews yet"],
@@ -23747,6 +23790,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Только в приложении": ["Толькі ў дадатку","App exclusive"],
         "только о заказах": ["толькі пра замовы","order updates only"],
         "Томатный бульон, овощи, перец чили, лайм, листья каффир": ["Таматны булён, гародніна, перац чылі, лайм, лісце кафір","Tomato broth, vegetables, chili, lime, kaffir lime leaves"],
+        "Томаты черри": ["Таматы чэры","Cherry tomatoes"],
         "Тонкие блинчики, сливочный творог, апельсин, карамельный миндаль": ["Тонкія бліны, вяршковы тварог, апельсін, карамельны міндаль","Thin crepes, creamy cottage cheese, orange, caramel almonds"],
         "Тонкое тесто, моцарелла, томаты, орегано": ["Тонкае цеста, моцарэла, таматы, арэгана","Thin crust, mozzarella, tomatoes, oregano"],
         "Топпинги": ["Топінгі","Toppings"],
@@ -23811,6 +23855,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Фамилия": ["Прозвішча","Last name"],
         "Фаниполе": ["Фаніпалі","Fanipol"],
         "Фаниполь": ["Фаніпаль","Fanipol"],
+        "Фасоль": ["Фасоля","Red kidney beans"],
         "фев": ["лют","Feb"],
         "Февраль": ["Люты","February"],
         "Февраль {0}": ["Люты {0}","February {0}"],
@@ -23829,6 +23874,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Холодный чай с лаймом": ["Халодная гарбата з лаймам","Iced tea with lime"],
         "Хот-дог борт": ["Хот-дог борт","Hot dog crust"],
         "Хрустящие вафли, черника, мёд": ["Хрусткія вафлі, чарніцы, мёд","Crispy waffles, blueberries, honey"],
+        "Хрустящие, сытные и хлеб": ["Хрумсткія, сытныя і хлеб","Crispy sides & bread"],
         "Цветные ванильные коржи, сливочный крем, посыпка": ["Каляровыя ванільныя каржы, вяршковы крэм, пасыпка","Colorful vanilla layers, cream, sprinkles"],
         "Цветы": ["Кветкі","Flowers"],
         "Цветы — теперь и в clever.by": ["Кветкі — цяпер і ў clever.by","Flowers — now on clever.by"],
