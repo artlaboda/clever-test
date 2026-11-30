@@ -6901,7 +6901,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '30.11 · 18:51';
+    var BUILD = '30.11 · 18:59';
 
     /* ── состояние ── */
     var S = {
@@ -20731,12 +20731,24 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         feta:            { name: 'Сыр «Фета»', add: 3.00 },
         dorblu:          { name: 'Сыр «Дорблю»', add: 4.00 },
         smoked_cheese:   { name: 'Сыр копчёный', add: 2.50 },
-        cheese_cap:      { name: 'Сырная шапка', add: 3.50 }
+        cheese_cap:      { name: 'Сырная шапка', add: 3.50 },
+        ham:             { name: 'Ветчина', add: 3.00 },
+        pepperoni:       { name: 'Пепперони', add: 3.50 },
+        hunting_sausage: { name: 'Охотничьи колбаски', add: 3.50 },
+        smoked_chicken:  { name: 'Копчёная курица', add: 4.00 },
+        salami:          { name: 'Салями', add: 3.50 },
+        frankfurter:     { name: 'Сосиска', add: 2.50 },
+        beef_patty:      { name: 'Котлета говяжья', add: 6.50 },
+        chicken_patty:   { name: 'Котлета куриная', add: 5.50 },
+        pulled_beef:     { name: 'Рваная говядина', add: 6.50 },
+        munich_sausage:  { name: 'Мюнхенские колбаски', add: 4.00 },
+        carbonade:       { name: 'Карбонад', add: 3.50 },
+        cheese_patty:    { name: 'Котлета сырная', add: 5.00 }
     };
     var DEV_ADDON_GROUPS = [
         { t: 'Овощи, грибы и зелень', keys: ['olives', 'onion', 'jalapeno', 'mushrooms', 'pickles', 'pt_broccoli', 'pt_shiitake', 'pt_muer', 'pt_spicy', 'pt_cucumber', 'pt_corn', 'pt_fried_onion', 'pt_edamame', 'pickled_onion', 'korean_carrot', 'tomato', 'bell_pepper', 'white_onion', 'cabbage', 'chuka', 'iceberg', 'honey_mushrooms', 'cherry_tomato', 'avocado', 'caramel_onion', 'pickled_carrot', 'daikon', 'beans', 'greens'] },
         { t: 'Сыры', keys: ['mozzarella', 'cheddar', 'pt_parmesan', 'hard_cheese', 'cream_cheese', 'suluguni', 'feta', 'dorblu', 'smoked_cheese', 'cheese_cap'] },
-        { t: 'Мясо, колбасы и котлеты', keys: ['bacon', 'pt_bacon', 'pt_chicken', 'pt_pork', 'pt_beef', 'pt_duck', 'pt_popcorn', 'pt_sausage'] },
+        { t: 'Мясо, колбасы и котлеты', keys: ['bacon', 'pt_bacon', 'pt_chicken', 'pt_pork', 'pt_beef', 'pt_duck', 'pt_popcorn', 'pt_sausage', 'ham', 'pepperoni', 'hunting_sausage', 'smoked_chicken', 'salami', 'frankfurter', 'beef_patty', 'chicken_patty', 'pulled_beef', 'munich_sausage', 'carbonade', 'cheese_patty'] },
         { t: 'Морепродукты и азиатские добавки', keys: ['pt_seafood', 'pt_shrimp', 'pt_salmon', 'pt_tofu', 'pt_egg'] },
         { t: 'Хрустящие, сытные и хлеб', keys: ['pt_peanut'] },
         { t: 'Сладкие топпинги и фрукты', keys: ['icecream', 'blueberry', 'maple', 'caramel', 'pt_pineapple'] },
@@ -22785,6 +22797,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Ветка": ["Ветка","Vetka"],
         "Ветке": ["Ветцы","Vetka"],
         "Ветку": ["Ветку","Vetka"],
+        "Ветчина": ["Шынка","Ham"],
         "Ветчина, горчица, маринованные огурцы, лук, моцарелла, шампиньоны": ["Вяндліна, гарчыца, марынаваныя агуркі, цыбуля, моцарэла, шампіньёны","Ham, mustard, pickles, onion, mozzarella, mushrooms"],
         "Ветчина, томаты, моцарелла, соус ранч": ["Вяндліна, таматы, моцарэла, соус ранч","Ham, tomatoes, mozzarella, ranch sauce"],
         "Вечер.|Ужинаем?": ["Вечар.|Вячэраем?","Evening.|Dinner?"],
@@ -23097,6 +23110,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Кантри": ["Кантры","Country"],
         "Кантри отличная. Манхеттен в этот раз была суховата.": ["Кантры выдатная. Манхэтэн гэтым разам была сухаватая.","Country is excellent. Manhattan was a bit dry this time."],
         "Капуста": ["Капуста","Cabbage"],
+        "Карбонад": ["Карбанад","Pork loin"],
         "Карта {s}": ["Карта {s}","Card {s}"],
         "Карта не добавлена": ["Карта не дададзена","No card added"],
         "Карта не загрузилась. Проверьте интернет": ["Карта не загрузілася. Праверце інтэрнэт","The map didn’t load. Check your connection"],
@@ -23137,9 +23151,13 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Контакты": ["Кантакты","Contacts"],
         "Конфиденциальность · Условия": ["Канфідэнцыяльнасць · Умовы","Privacy · Terms"],
         "Копите баллы вдвое быстрее и списывайте до 30% заказа": ["Назапашвайце балы ўдвая хутчэй і спісвайце да 30% замовы","Earn points twice as fast and spend up to 30% per order"],
+        "Копчёная курица": ["Вэнджаная курыца","Smoked chicken"],
         "Корзина": ["Кошык","Cart"],
         "Корзина: {0}, {1} ⃅. Открыть": ["Кошык: {0}, {1} ⃅. Адкрыць","Cart: {0}, {1} ⃅. Open"],
         "Коротко: вы заказываете у заведения, мы передаём заказ и следим, чтобы он доехал. Полный текст ниже.": ["Коратка: вы замаўляеце ў закладзе, мы перадаём замову і сочым, каб яна даехала. Поўны тэкст ніжэй.","In short: you order from the restaurant; we pass the order on and make sure it arrives. Full text below."],
+        "Котлета говяжья": ["Катлета з ялавічыны","Beef patty"],
+        "Котлета куриная": ["Курыная катлета","Chicken patty"],
+        "Котлета сырная": ["Сырная катлета","Cheese patty"],
         "Кофе + выпечка — скидка −{0}%": ["Кава + выпечка — зніжка −{0}%","Coffee + pastry — {0}% off"],
         "Кофе + выпечка −{0}%": ["Кава + выпечка −{0}%","Coffee + pastry −{0}%"],
         "Красная зона": ["Чырвоная зона","Red zone"],
@@ -23248,6 +23266,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Моцарелла": ["Мацарэла","Mozzarella"],
         "Моцарелла в панировке со сладким чили": ["Моцарэла ў паніроўцы з салодкім чылі","Breaded mozzarella with sweet chili"],
         "Моцарелла, чеддер, пармезан, дор блю, сливочный сыр": ["Моцарэла, чэдэр, пармезан, дор блю, вяршковы сыр","Mozzarella, cheddar, parmesan, dor blue, cream cheese"],
+        "Мюнхенские колбаски": ["Мюнхенскія каўбаскі","Munich sausages"],
         "Мясо, колбасы и котлеты": ["Мяса, каўбасы і катлеты","Meat, sausages & patties"],
         "На {0} шт": ["На {0} шт","For {0} pcs"],
         "на 100 г": ["на 100 г","per 100 g"],
@@ -23437,6 +23456,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Отправить снова через {0}:{1}": ["Адправіць зноў праз {0}:{1}","Resend in {0}:{1}"],
         "Официальный текст публичной оферты приведён на русском языке.": ["Афіцыйны тэкст публічнай аферты прыведзены на рускай мове.","The official text of the public offer is provided in Russian."],
         "Оформление": ["Афармленне","Checkout"],
+        "Охотничьи колбаски": ["Паляўнічыя каўбаскі","Smoked hunting sausages"],
         "Оцените заказ за {0} секунд, это поможет": ["Ацаніце замову за {0} секунд, гэта дапаможа","Rate your order in {0} seconds, it helps"],
         "Оценить блюда": ["Ацаніць стравы","Rate dishes"],
         "Оценка {0} из {1}": ["Ацэнка {0} з {1}","Rated {0} out of {1}"],
@@ -23459,6 +23479,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Паста −{0}%": ["Паста −{0}%","Pasta −{0}%"],
         "Паста фузилли, томатный соус, черри, базилик, пармезан": ["Паста фузілі, таматны соус, чэры, базілік, пармезан","Fusilli pasta, tomato sauce, cherry tomatoes, basil, parmesan"],
         "Пельмени домашние": ["Пельмені хатнія","Homemade pelmeni"],
+        "Пепперони": ["Пепероні","Pepperoni"],
         "Пепперони, шампиньоны, моцарелла, соус ранч": ["Пеперані, шампіньёны, моцарэла, соус ранч","Pepperoni, mushrooms, mozzarella, ranch sauce"],
         "Перед заказом — СМС с кодом: по этому номеру курьер свяжется с вами": ["Перад замовай — СМС з кодам: па гэтым нумары кур’ер звяжацца з вамі","We’ll send an SMS code before checkout so the courier can reach you"],
         "Перезвоним в течение 2 минут": ["Ператэлефануем на працягу 2 хвілін","We’ll call back within 2 minutes"],
@@ -23631,6 +23652,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Ранч": ["Ранч","Ranch"],
         "Раньше": ["Раней","Earlier"],
         "Раньше заказывали": ["Раней замаўлялі","Ordered before"],
+        "Рваная говядина": ["Рваная ялавічына","Pulled beef"],
         "Режим расчёта пищевой ценности": ["Рэжым разліку харчовай каштоўнасці","Nutrition view mode"],
         "Рейтинг {0}": ["Рэйтынг {0}","Rating {0}"],
         "Рейтинг {0}+": ["Рэйтынг {0}+","Rating {0}+"],
@@ -23656,6 +23678,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Салат «Айсберг»": ["Салата «Айсберг»","Iceberg lettuce"],
         "Салат чука": ["Салата чука","Chuka seaweed salad"],
         "Салаты и боулы": ["Салаты і боўлы","Salads & bowls"],
+        "Салями": ["Салямі","Salami"],
         "самовывоз": ["самавываз","pickup"],
         "Самовывоз": ["Самавываз","Pickup"],
         "Самовывоз: выбор точки": ["Самавываз: выбар пункта","Pickup: choosing a point"],
@@ -23743,6 +23766,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Сообщение": ["Паведамленне","Message"],
         "Сообщить о проблеме": ["Паведаміць пра праблему","Report a problem"],
         "Сообщить, когда курьер подъедет?": ["Паведаміць, калі кур’ер пад’едзе?","Notify you when the courier arrives?"],
+        "Сосиска": ["Сасіска","Frankfurter"],
         "Соус к шашлыку": ["Соус да шашлыку","Shashlik sauce"],
         "Соус к шашлыку в подарок": ["Соус да шашлыку ў падарунак","Free shashlik sauce"],
         "Соусы": ["Соусы","Sauces"],
