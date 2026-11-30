@@ -2599,9 +2599,9 @@ window.cleverDesk = function (A) {
         var isRich = extKeys.length > 0 || exKeys.length > 0 || adKeys.length > 6;
         var nutr = A.dishNutr ? A.dishNutr(ds.id) : null;
         var sweet = ds.id === 'cinnabon' || ds.id === 'pancakes' || ds.id === 'syrniki' || ds.id === 'bliny' || ds.id === 'granola_bowl';
-        sh.classList.toggle('is-dish-cfg', !!d.pizza);
-        sh.classList.toggle('is-dish-add', !d.pizza && (adKeys.length > 0 || extKeys.length > 0 || exKeys.length > 0));
-        sh.classList.toggle('is-dish-rich', !d.pizza && isRich);
+        sh.classList.toggle('is-dish-cfg', !!(d.pizza || (d.sizes && d.sizes.length > 1)));
+        sh.classList.toggle('is-dish-add', !d.pizza && !(d.sizes && d.sizes.length > 1) && (adKeys.length > 0 || extKeys.length > 0 || exKeys.length > 0));
+        sh.classList.toggle('is-dish-rich', !d.pizza && !(d.sizes && d.sizes.length > 1) && isRich);
         var first = !pg.querySelector('.ddish-grid');
         if (first) {
             var scr = pg.querySelector('.scroll'), stage = scr && scr.querySelector('.dish__stage'), foot = pg.querySelector('.sheet__foot.dfoot');
@@ -2818,10 +2818,13 @@ window.cleverDesk = function (A) {
         var nutrBox = body.querySelector('.ddish-nutr');
         var metaEl = body.querySelector('#dishMeta');
         if (nutrBox && nutr) {
-            var baseW = d.w, szObj = null;
+            var baseW = d.w || 0, szObj = null;
             if (d.pizza && A.SIZES) {
                 szObj = A.SIZES.filter(function (s) { return s.k === ds.size; })[0] || A.SIZES[0];
                 baseW = Math.round(d.w * szObj.mul / 5) * 5;
+            } else if (d.sizes && d.sizes.length) {
+                var vsz = d.sizes.filter(function (s) { return s[0] === String(ds.size); })[0] || d.sizes[0];
+                baseW = vsz[4] || d.w || 0;
             }
             var addW = 0, addP = 0, addF = 0, addC = 0;
             if (d.pizza && A.BASES) {
