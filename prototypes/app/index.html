@@ -6901,7 +6901,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '30.11 · 19:11';
+    var BUILD = '30.11 · 19:23';
 
     /* ── состояние ── */
     var S = {
@@ -20758,7 +20758,17 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         potato_sticks:   { name: 'Картофельная соломка', add: 2.00 },
         nachos:          { name: 'Начос', add: 2.50 },
         croutons:        { name: 'Сухарики багетные', add: 1.50 },
-        butter:          { name: 'Сливочное масло', add: 1.50 }
+        butter:          { name: 'Сливочное масло', add: 1.50 },
+        condensed_milk:  { name: 'Сгущённое молоко', add: 2.00 },
+        boiled_condensed:{ name: 'Варёная сгущёнка', add: 2.20 },
+        jam:             { name: 'Джем', add: 2.00 },
+        choco_topping:   { name: 'Шоколадный топпинг', add: 2.00 },
+        honey:           { name: 'Мёд', add: 2.20 },
+        banana:          { name: 'Банан', add: 2.00 },
+        lemon:           { name: 'Лимон', add: 1.20 },
+        cherry_topping:  { name: 'Топпинг «Вишня»', add: 2.00 },
+        strawberry_topping: { name: 'Топпинг «Клубника»', add: 2.00 },
+        raspberry_topping:  { name: 'Топпинг «Малина»', add: 2.00 }
     };
     var DEV_ADDON_GROUPS = [
         { t: 'Овощи, грибы и зелень', keys: ['olives', 'onion', 'jalapeno', 'mushrooms', 'pickles', 'pt_broccoli', 'pt_shiitake', 'pt_muer', 'pt_spicy', 'pt_cucumber', 'pt_corn', 'pt_fried_onion', 'pt_edamame', 'pickled_onion', 'korean_carrot', 'tomato', 'bell_pepper', 'white_onion', 'cabbage', 'chuka', 'iceberg', 'honey_mushrooms', 'cherry_tomato', 'avocado', 'caramel_onion', 'pickled_carrot', 'daikon', 'beans', 'greens'] },
@@ -20766,7 +20776,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { t: 'Мясо, колбасы и котлеты', keys: ['bacon', 'pt_bacon', 'pt_chicken', 'pt_pork', 'pt_beef', 'pt_duck', 'pt_popcorn', 'pt_sausage', 'ham', 'pepperoni', 'hunting_sausage', 'smoked_chicken', 'salami', 'frankfurter', 'beef_patty', 'chicken_patty', 'pulled_beef', 'munich_sausage', 'carbonade', 'cheese_patty'] },
         { t: 'Морепродукты и азиатские добавки', keys: ['pt_seafood', 'pt_shrimp', 'pt_salmon', 'pt_tofu', 'pt_egg', 'ginger', 'wasabi', 'mussels', 'tuna', 'snow_crab', 'tempura_shrimp', 'tobiko', 'nori'] },
         { t: 'Хрустящие, сытные и хлеб', keys: ['pt_peanut', 'fries', 'flatbread', 'onion_rings', 'potato_sticks', 'nachos', 'croutons', 'butter'] },
-        { t: 'Сладкие топпинги и фрукты', keys: ['icecream', 'blueberry', 'maple', 'caramel', 'pt_pineapple'] },
+        { t: 'Сладкие топпинги и фрукты', keys: ['icecream', 'blueberry', 'maple', 'caramel', 'pt_pineapple', 'condensed_milk', 'boiled_condensed', 'jam', 'choco_topping', 'honey', 'banana', 'lemon', 'cherry_topping', 'strawberry_topping', 'raspberry_topping'] },
         { t: 'Соусы', keys: ['cheese_sauce', 'pt_sauce'] }
     ];
     function devAddonById(k) { return ADDONS[k] || DEV_EXTRA_ADDONS[k] || null; }
@@ -22537,6 +22547,16 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
 
     // словарь переводов: русская строка интерфейса → [беларуская, English]; {0} — число из оригинала, {0:форма|формы} — форма по числу
     var I18N = {
+        "Банан": ["Банан","Banana"],
+        "Варёная сгущёнка": ["Вараная згушчонка","Dulce de leche"],
+        "Джем": ["Джэм","Jam"],
+        "Лимон": ["Лімон","Lemon"],
+        "Мёд": ["Мёд","Honey"],
+        "Сгущённое молоко": ["Згушчанае малако","Condensed milk"],
+        "Топпинг «Вишня»": ["Топінг «Вішня»","Cherry topping"],
+        "Топпинг «Клубника»": ["Топінг «Клубніцы»","Strawberry topping"],
+        "Топпинг «Малина»": ["Топінг «Маліна»","Raspberry topping"],
+        "Шоколадный топпинг": ["Шакаладны топінг","Chocolate topping"],
         "— без комментариев": ["— без каментароў","— no comments"],
         "— и доставка будет бесплатной": ["— і дастаўка будзе бясплатнай","more and delivery is free"],
         "— минус {0}% на первый заказ": ["— мінус {0}% на першую замову","— {0}% off your first order"],
