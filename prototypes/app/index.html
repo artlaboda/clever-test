@@ -6901,7 +6901,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '30.11 · 18:59';
+    var BUILD = '30.11 · 19:06';
 
     /* ── состояние ── */
     var S = {
@@ -20743,13 +20743,21 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         pulled_beef:     { name: 'Рваная говядина', add: 6.50 },
         munich_sausage:  { name: 'Мюнхенские колбаски', add: 4.00 },
         carbonade:       { name: 'Карбонад', add: 3.50 },
-        cheese_patty:    { name: 'Котлета сырная', add: 5.00 }
+        cheese_patty:    { name: 'Котлета сырная', add: 5.00 },
+        ginger:          { name: 'Имбирь маринованный', add: 1.50 },
+        wasabi:          { name: 'Васаби', add: 1.20 },
+        mussels:         { name: 'Мидии', add: 5.50 },
+        tuna:            { name: 'Тунец', add: 7.50 },
+        snow_crab:       { name: 'Снежный краб', add: 4.00 },
+        tempura_shrimp:  { name: 'Креветки темпура', add: 8.50 },
+        tobiko:          { name: 'Икра тобико', add: 4.00 },
+        nori:            { name: 'Водоросли нори', add: 1.50 }
     };
     var DEV_ADDON_GROUPS = [
         { t: 'Овощи, грибы и зелень', keys: ['olives', 'onion', 'jalapeno', 'mushrooms', 'pickles', 'pt_broccoli', 'pt_shiitake', 'pt_muer', 'pt_spicy', 'pt_cucumber', 'pt_corn', 'pt_fried_onion', 'pt_edamame', 'pickled_onion', 'korean_carrot', 'tomato', 'bell_pepper', 'white_onion', 'cabbage', 'chuka', 'iceberg', 'honey_mushrooms', 'cherry_tomato', 'avocado', 'caramel_onion', 'pickled_carrot', 'daikon', 'beans', 'greens'] },
         { t: 'Сыры', keys: ['mozzarella', 'cheddar', 'pt_parmesan', 'hard_cheese', 'cream_cheese', 'suluguni', 'feta', 'dorblu', 'smoked_cheese', 'cheese_cap'] },
         { t: 'Мясо, колбасы и котлеты', keys: ['bacon', 'pt_bacon', 'pt_chicken', 'pt_pork', 'pt_beef', 'pt_duck', 'pt_popcorn', 'pt_sausage', 'ham', 'pepperoni', 'hunting_sausage', 'smoked_chicken', 'salami', 'frankfurter', 'beef_patty', 'chicken_patty', 'pulled_beef', 'munich_sausage', 'carbonade', 'cheese_patty'] },
-        { t: 'Морепродукты и азиатские добавки', keys: ['pt_seafood', 'pt_shrimp', 'pt_salmon', 'pt_tofu', 'pt_egg'] },
+        { t: 'Морепродукты и азиатские добавки', keys: ['pt_seafood', 'pt_shrimp', 'pt_salmon', 'pt_tofu', 'pt_egg', 'ginger', 'wasabi', 'mussels', 'tuna', 'snow_crab', 'tempura_shrimp', 'tobiko', 'nori'] },
         { t: 'Хрустящие, сытные и хлеб', keys: ['pt_peanut'] },
         { t: 'Сладкие топпинги и фрукты', keys: ['icecream', 'blueberry', 'maple', 'caramel', 'pt_pineapple'] },
         { t: 'Соусы', keys: ['cheese_sauce', 'pt_sauce'] }
@@ -22776,6 +22784,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "В пути": ["У дарозе","On the way"],
         "В центре Минска теперь возят и велокурьеры": ["У цэнтры Мінска цяпер возяць і велакур’еры","Bike couriers now deliver in central Minsk"],
         "Вариант": ["Варыянт","Option"],
+        "Васаби": ["Васабі","Wasabi"],
         "Ваш город": ["Ваш горад","Your city"],
         "Ваш заказ": ["Ваша замова","Your order"],
         "Ваш номер телефона": ["Ваш нумар тэлефона","Your phone number"],
@@ -22809,6 +22818,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Вкусно и быстро. Курьер приехал раньше, чем обещали.": ["Смачна і хутка. Кур’ер прыехаў раней, чым абяцалі.","Tasty and fast. The courier arrived earlier than promised."],
         "Вкусно!": ["Смачна!","Tasty!"],
         "Владислав Г.": ["Уладзіслаў Г.","Vladislav G."],
+        "Водоросли нори": ["Водарасці норы","Nori seaweed"],
         "Возврат приходит на карту за {0}–{1} дня. Укажите номер заказа, и я оформлю его прямо сейчас.": ["Вяртанне прыходзіць на картку за {0}–{1} дні. Пакажыце нумар замовы, і я аформлю яго адразу.","Refunds reach your card in {0}–{1} days. Give me the order number and I’ll process it right now."],
         "Войдите в профиль": ["Увайдзіце ў профіль","Sign in to your profile"],
         "Войти": ["Увайсці","Sign in"],
@@ -23068,6 +23078,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Изменить адрес": ["Змяніць адрас","Change address"],
         "Изменить номер телефона": ["Змяніць нумар тэлефона","Change phone number"],
         "Изменить: {s}": ["Змяніць: {s}","Edit: {s}"],
+        "Икра тобико": ["Ікра табіка","Tobiko roe"],
+        "Имбирь маринованный": ["Імбір марынаваны","Pickled ginger"],
         "Имя": ["Імя","Name"],
         "Имя и фамилия на карте": ["Імя і прозвішча на карце","Cardholder name"],
         "Имя получателя": ["Імя атрымальніка","Recipient’s name"],
@@ -23165,6 +23177,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "красный лук": ["чырвоная цыбуля","red onion"],
         "Красный лук": ["Чырвоная цыбуля","Red onion"],
         "Креветки": ["Крэветкі","Shrimp"],
+        "Креветки темпура": ["Крэветкі тэмпура","Tempura shrimp"],
         "Крем-суп из тыквы и моркови": ["Крэм-суп з гарбуза і морквы","Pumpkin & carrot cream soup"],
         "Крем-чиз борт": ["Борт з крэм-сырам","Cream cheese crust"],
         "Критика": ["Крытыка","Critical"],
@@ -23230,6 +23243,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Меню и цены от заведения": ["Меню і цэны ад закладу","Menu and prices from the restaurant"],
         "Меню можно посмотреть, а заказать — на адрес в {c0}.": ["Меню можна паглядзець, а замовіць — на адрас у {c0}.","You can browse the menu, but orders go to addresses in {c0}."],
         "Месяц — от {0} до {1}": ["Месяц — ад {0} да {1}","Month must be {0} to {1}"],
+        "Мидии": ["Мідыі","Mussels"],
         "мин": ["хв","min"],
         "мин. заказ": ["мін. замова","min. order"],
         "Минск": ["Мінск","Minsk"],
@@ -23751,6 +23765,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Сморгони": ["Смаргоні","Smorgon"],
         "Сморгонь": ["Смаргонь","Smorgon"],
         "СМС от Clever.by: код {0}": ["СМС ад Clever.by: код {0}","SMS from Clever.by: code {0}"],
+        "Снежный краб": ["Снежны краб","Snow crab"],
         "Снимите пару фильтров, и рестораны вернутся.": ["Зніміце пару фільтраў, і рэстараны вернуцца.","Remove a couple of filters and the restaurants will come back."],
         "Снова хочется": ["Зноў хочацца","Order again"],
         "Со {0} ⃅": ["Са {0} ⃅","From {0} ⃅"],
@@ -23837,6 +23852,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Тост с яйцом и авокадо": ["Тост з яйкам і авакада","Egg & avocado toast"],
         "Тофу": ["Тофу","Tofu"],
         "Точное время доставки и пуш-уведомления о статусе": ["Дакладны час дастаўкі і пуш-апавяшчэнні пра статус","Accurate ETA & real-time push notifications"],
+        "Тунец": ["Тунец","Tuna"],
         "Тут пока тихо": ["Тут пакуль ціха","All quiet for now"],
         "Тыква, морковь, сливки, тыквенные семечки, зелень": ["Гарбуз, морква, вяршкі, гарбузовае насенне, зеляніна","Pumpkin, carrot, cream, pumpkin seeds, herbs"],
         "Тюльпаны, {0} шт": ["Цюльпаны, {0} шт","Tulips, {0} pcs"],
