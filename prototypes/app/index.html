@@ -793,9 +793,9 @@ a.btn2 { display: inline-flex; align-items: center; text-decoration: none; }   /
 .notice--ok { background: var(--ok-soft); }
 .notice--ok svg.i { color: var(--ok); }
 
-.rests { display: grid; gap: 22px; padding: 0 16px; }
-.rest { border: 0; background: none; padding: 0; text-align: left; color: var(--ink); display: grid; gap: 12px; }
-.rest__txt { display: grid; gap: 5px; padding: 0 10px; }   /* текст под скруглённым фото — с отступом не меньше радиуса/2 */
+.rests { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 0 16px; }
+.rest { border: 0; background: none; padding: 0; text-align: left; color: var(--ink); display: grid; gap: 12px; min-width: 0; }
+.rest__txt { display: grid; gap: 5px; padding: 0 10px; min-width: 0; }   /* текст под скруглённым фото — с отступом не меньше радиуса/2 */
 .rest__pic { position: relative; border-radius: 28px; overflow: hidden; aspect-ratio: var(--rest-pic-ar); background: var(--surface); max-width: 100%; }   /* 10.11: крупный гладкий угол, как у Яндекса (контур — SQ_SEL) */
 .rest__pic img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
 .rest:hover .rest__pic img { transform: scale(1.03); }
@@ -816,8 +816,8 @@ a.btn2 { display: inline-flex; align-items: center; text-decoration: none; }   /
 .badge--y { background: var(--mustard); color: var(--on-mustard); }
 .badge--d { background: rgba(20, 12, 14, .72); color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .badge svg.i { width: 14px; height: 14px; stroke-width: 2.1; }
-.rest__row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.rest__name { font: 650 18px/1.15 var(--font); letter-spacing: -.016em; }
+.rest__row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; }
+.rest__name { font: 650 18px/1.15 var(--font); letter-spacing: -.016em; min-width: 0; overflow-wrap: anywhere; }
 .rest__meta { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; color: var(--muted); font: 500 13.5px/1.25 var(--font); }
 .rest__meta span { display: inline-flex; align-items: center; }
 .rest__meta span + span::before { content: "·"; margin: 0 7px; color: var(--faint); }
@@ -6162,7 +6162,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
 
     /* ── данные ── */
     var IMG = 'img/';
-    function img(name) { return IMG + name + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : ''); }   // ?v — обложку или фото заменили под тем же именем: телефон не покажет прежнее из памяти
+    function img(name) { return IMG + name + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-v-') === 0 ? '?v=3011v' : name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : ''); }   // ?v — обложку или фото заменили под тем же именем: телефон не покажет прежнее из памяти
     function isRound(name) { return name.indexOf('p-') === 0; }
     function pizzaPic(pic, size) { return isRound(pic) && size && size !== 'M' ? pic + (size === 'S' ? '-s' : '-l') : pic; }
     /* фото блюд (u/dish-*) — квадратные кадры по блюду (tools/dish_pics.py, источники — img/u/SOURCES.md): блюдо — в центральных
@@ -6171,7 +6171,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
        Каждое — в трёх размерах (180, 540, 1080): px — ширина рамки, телефон берёт файл под неё (карточке на iPhone — 540) */
     function picTag(name, alt, px) {
         var set = name.indexOf('u/dish-') === 0 ? ' srcset="' + IMG + name + '-s.webp?v=2711 180w, ' + IMG + name + '-m.webp?v=2711 540w, ' + IMG + name + '.webp?v=2711 1080w" sizes="' + (px || 180) + 'px"' : '';
-        return '<img src="' + img(name) + '"' + set + ' alt="' + (alt || '') + '"' + (isRound(name) ? ' class="round"' : '') + ' decoding="async">';
+        return '<img src="' + img(name) + '"' + set + ' alt="' + (alt || '') + '"' + (isRound(name) ? ' class="round"' : '') + (name.indexOf('u/r-v-') === 0 ? ' loading="lazy"' : '') + ' decoding="async">';
     }
 
     var SIZES = [
@@ -6692,7 +6692,140 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { id: 'zerna', name: 'Zerna.by', cover: 'u/r-zerna', rating: 4.9, reviews: 121, time: '20–35', fee: 0, min: 12, cats: ['drinks', 'breakfast', 'desserts'], isNew: true, promo: '−20% кофе + выпечка', zones: ['home', 'work'] },
         { id: 'podvorie', name: 'Подворье', cover: 'u/r-podvorie', rating: 4.8, reviews: 173, time: '40–55', fee: 0, min: 20, cats: ['home', 'soups', 'grill', 'desserts'], promo: '−20% на обеды', zones: ['home', 'work'] }
     ];
-    function rest(id) { for (var i = 0; i < RESTS.length; i++) if (RESTS[i].id === id) return RESTS[i]; }
+    var VITEBSK_RESTS = [
+        { id: 'v_vilkoi_ne_est', city: 'vitebsk', name: 'Вилкой не есть', cover: 'u/r-v-vilkoi_ne_est', rating: 4.9, reviews: 914, time: '40–60', fee: 4, min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'fusion', zones: ['vitebsk'] },
+        { id: 'v_dominos_pizza', city: 'vitebsk', name: 'Доминос пицца Витебск', cover: 'u/r-v-dominos_pizza', rating: 4.8, reviews: 290, time: '40–60', fee: 0, min: 15, cats: ['pizza', 'snacks', 'desserts', 'drinks'], menu: 'dominos', zones: ['vitebsk'] },
+        { id: 'v_vasilki', city: 'vitebsk', name: 'Васильки Витебск', cover: 'u/r-v-vasilki', rating: 4.8, reviews: 602, time: '45–55', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'soups', 'breakfast', 'desserts'], menu: 'vasilki', zones: ['vitebsk'] },
+        { id: 'v_sushi_mafia', city: 'vitebsk', name: 'Суши Мафия', cover: 'u/r-v-sushi_mafia', rating: 4.7, reviews: 333, time: '40–60', fee: 3.5, min: 20, cats: ['sushi', 'soups', 'snacks', 'drinks'], menu: 'sushihouse', zones: ['vitebsk'] },
+        { id: 'v_kurumebistro', city: 'vitebsk', name: 'Kurume · Японское бистро', cover: 'u/r-v-kurumebistro', rating: 4.6, reviews: 1, time: '50–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['sushi', 'soups', 'snacks', 'drinks'], menu: 'artsushi', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_sushi_papa', city: 'vitebsk', name: 'Суши Папа', cover: 'u/r-v-sushi_papa', rating: 4.8, reviews: 331, time: '40–60', fee: 4, min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'sushihouse', zones: ['vitebsk'] },
+        { id: 'v_zodiak', city: 'vitebsk', name: 'Зодиак', cover: 'u/r-v-zodiak', rating: 4.5, reviews: 4, time: '40–60', fee: 7, min: 20, cats: ['grill', 'home', 'snacks'], menu: 'mangal', zones: ['vitebsk'] },
+        { id: 'v_tunecvtb', city: 'vitebsk', name: 'Тунец Витебск', cover: 'u/r-v-tunecvtb', rating: 4.8, reviews: 128, time: '40–60', fee: 5, min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'koisushi', zones: ['vitebsk'] },
+        { id: 'v_sushidom', city: 'vitebsk', name: 'Суши Дом Витебск', cover: 'u/r-v-sushidom', rating: 4.6, reviews: 1751, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'sushihouse', zones: ['vitebsk'] },
+        { id: 'v_formula_edy', city: 'vitebsk', name: 'Формула еды', cover: 'u/r-v-formula_edy', rating: 4.8, reviews: 1125, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'burgerking', zones: ['vitebsk'] },
+        { id: 'v_sushi_crabs', city: 'vitebsk', name: 'Суши дом (ex. Суши крабс)', cover: 'u/r-v-sushi_crabs', rating: 4.6, reviews: 1021, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'koisushi', zones: ['vitebsk'] },
+        { id: 'v_arm_shaurma', city: 'vitebsk', name: 'Армянская шаурма', cover: 'u/r-v-arm_shaurma', rating: 4.8, reviews: 895, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_sushi_pizza_market', city: 'vitebsk', name: 'Суши Пицца Маркет Витебск', cover: 'u/r-v-sushi_pizza_market', rating: 4.9, reviews: 668, time: '40–60', fee: 5, min: 20, cats: ['pizza', 'sushi', 'snacks'], menu: 'tempo', zones: ['vitebsk'] },
+        { id: 'v_toko', city: 'vitebsk', name: 'Toko Sushi', cover: 'u/r-v-toko', rating: 4.8, reviews: 555, time: '40–60', fee: 2.5, min: 20, cats: ['sushi', 'soups', 'snacks', 'drinks'], menu: 'artsushi', zones: ['vitebsk'] },
+        { id: 'v_pchela', city: 'vitebsk', name: 'Пчела', cover: 'u/r-v-pchela', rating: 4.8, reviews: 489, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'snacks', 'home'], menu: 'pivovar', zones: ['vitebsk'] },
+        { id: 'v_zdoba', city: 'vitebsk', name: 'Zdoba', cover: 'u/r-v-zdoba', rating: 4.6, reviews: 385, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['breakfast', 'home', 'desserts'], menu: 'benedikt', zones: ['vitebsk'] },
+        { id: 'v_na_nozjah', city: 'vitebsk', name: 'На ножах', cover: 'u/r-v-na_nozjah', rating: 4.9, reviews: 217, time: '40–60', fee: 3, min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'artsushi', zones: ['vitebsk'] },
+        { id: 'v_papa_chef', city: 'vitebsk', name: 'Папа Шеф', cover: 'u/r-v-papa_chef', rating: 4.6, reviews: 209, time: '40–60', fee: 5, min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_schaurma', city: 'vitebsk', name: 'Шаурма · Маданият на Строителей', cover: 'u/r-v-schaurma', rating: 4.8, reviews: 190, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_vkusno', city: 'vitebsk', name: 'Вкусняша', cover: 'u/r-v-vkusno', rating: 4.6, reviews: 173, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_nostalgia', city: 'vitebsk', name: 'Ностальгия', cover: 'u/r-v-nostalgia', rating: 4.8, reviews: 167, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'soups', 'grill'], menu: 'podvorie', zones: ['vitebsk'] },
+        { id: 'v_ne_pro100_shaurma_2_0', city: 'vitebsk', name: 'Ne_pro100_shaurma_2.0 на Московском', cover: 'u/r-v-ne_pro100_shaurma_2_0', rating: 4.9, reviews: 149, time: '45–55', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_kansai', city: 'vitebsk', name: 'Кансай суши Витебск', cover: 'u/r-v-kansai', rating: 4.7, reviews: 102, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['sushi', 'soups', 'snacks', 'drinks'], menu: 'fusion', zones: ['vitebsk'] },
+        { id: 'v_melange', city: 'vitebsk', name: 'Меланж', cover: 'u/r-v-melange', rating: 4.5, reviews: 102, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['desserts', 'breakfast', 'drinks'], menu: 'zerna', zones: ['vitebsk'] },
+        { id: 'v_manao', city: 'vitebsk', name: 'Manao', cover: 'u/r-v-manao', rating: 4.5, reviews: 98, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['soups', 'snacks', 'drinks'], menu: 'padthai', zones: ['vitebsk'] },
+        { id: 'v_plovman', city: 'vitebsk', name: 'Плов Ман', cover: 'u/r-v-plovman', rating: 4.7, reviews: 73, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'grill', 'soups'], menu: 'plovpav', zones: ['vitebsk'] },
+        { id: 'v_royal', city: 'vitebsk', name: 'Royal', cover: 'u/r-v-royal', rating: 4.8, reviews: 62, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'home', 'soups'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_te_samie_chebyreki', city: 'vitebsk', name: 'Те самые чебуреки', cover: 'u/r-v-te_samie_chebyreki', rating: 4.6, reviews: 56, time: '40–60', fee: 5, min: 20, cats: ['snacks', 'home', 'drinks'], menu: 'papochka', zones: ['vitebsk'] },
+        { id: 'v_shagal', city: 'vitebsk', name: 'МонМарк', cover: 'u/r-v-shagal', rating: 4.6, reviews: 34, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'grill', 'breakfast'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_papa_cheff', city: 'vitebsk', name: 'Папа Шеф в «Марко-сити»', cover: 'u/r-v-papa_cheff', rating: 4.6, reviews: 31, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_papajarit', city: 'vitebsk', name: 'Папа Жарит', cover: 'u/r-v-papajarit', rating: 4.7, reviews: 1437, time: '40–60', fee: 6, min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_burgerking', city: 'vitebsk', name: 'Burger King Витебск', cover: 'u/r-v-burgerking', rating: 4.7, reviews: 561, time: '40–60', fee: 0, min: 15, cats: ['snacks', 'grill', 'drinks', 'desserts'], menu: 'burgerking', zones: ['vitebsk'] },
+        { id: 'v_chesnok', city: 'vitebsk', name: 'Чеснок (ex. Шаурма Сити)', cover: 'u/r-v-chesnok', rating: 4.8, reviews: 135, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_nimbus_bar', city: 'vitebsk', name: 'Nimbus Lounge Bar', cover: 'u/r-v-nimbus_bar', rating: 4.3, reviews: 45, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'home', 'drinks'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_rebrovitebsk', city: 'vitebsk', name: 'Ребро', cover: 'u/r-v-rebrovitebsk', rating: 4.6, reviews: 82, time: '50–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'home', 'snacks'], menu: 'pivovar', zones: ['vitebsk'] },
+        { id: 'v_foodex', city: 'vitebsk', name: 'Foodex', cover: 'u/r-v-foodex', rating: 4.4, reviews: 42, time: '40–60', fee: 0, min: 15, cats: ['sushi', 'snacks', 'drinks'], menu: 'fusion', zones: ['vitebsk'] },
+        { id: 'v_pizzasmile', city: 'vitebsk', name: 'Pizza Smile Витебск', cover: 'u/r-v-pizzasmile', rating: 4.7, reviews: 487, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'snacks', 'drinks'], menu: 'tempo', zones: ['vitebsk'] },
+        { id: 'v_pelmeniki', city: 'vitebsk', name: 'Пельменики', cover: 'u/r-v-pelmeniki', rating: 4.8, reviews: 89, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'soups'], menu: 'podvorie', zones: ['vitebsk'] },
+        { id: 'v_lebon', city: 'vitebsk', name: 'Le Bon', cover: 'u/r-v-lebon', rating: 4.9, reviews: 78, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['breakfast', 'desserts', 'drinks'], menu: 'benedikt', zones: ['vitebsk'] },
+        { id: 'v_cheburekmi_vtb', city: 'vitebsk', name: 'ЧебурекМи Витебск', cover: 'u/r-v-cheburekmi_vtb', rating: 4.9, reviews: 52, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'home', 'drinks'], menu: 'papochka', zones: ['vitebsk'] },
+        { id: 'v_humans', city: 'vitebsk', name: 'Humans Lounge Bar', cover: 'u/r-v-humans', rating: 4.5, reviews: 51, time: '50–70', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'grill', 'snacks'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_mustafa', city: 'vitebsk', name: 'Шаурма «Мустафа»', cover: 'u/r-v-mustafa', rating: 4.7, reviews: 49, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_shafran', city: 'vitebsk', name: 'Шафран · Индийская кухня', cover: 'u/r-v-shafran', rating: 4.7, reviews: 32, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'soups', 'grill'], menu: 'plovpav', zones: ['vitebsk'] },
+        { id: 'v_zakoltsovo', city: 'vitebsk', name: 'Закольцово-люкс', cover: 'u/r-v-zakoltsovo', rating: 4.8, reviews: 52, time: '60–75', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'home', 'soups'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_liamus', city: 'vitebsk', name: 'Лямус', cover: 'u/r-v-liamus', rating: 4.8, reviews: 134, time: '60–80', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'home', 'snacks'], menu: 'pivovar', zones: ['vitebsk'] },
+        { id: 'v_garage', city: 'vitebsk', name: 'Garage, food&coffee', cover: 'u/r-v-garage', rating: 4.8, reviews: 449, time: '40–60', fee: 0, min: 15, cats: ['pizza', 'snacks', 'home', 'breakfast', 'desserts'], menu: 'garage', zones: ['vitebsk'] },
+        { id: 'v_club_kebab', city: 'vitebsk', name: 'Шаурма-Сити', cover: 'u/r-v-club_kebab', rating: 4.8, reviews: 202, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_papazharit', city: 'vitebsk', name: 'Папа Жарит (р-н вокзала)', cover: 'u/r-v-papazharit', rating: 4.4, reviews: 166, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_padtaivit', city: 'vitebsk', name: 'Pad Thai Витебск', cover: 'u/r-v-padtaivit', rating: 4.4, reviews: 29, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['soups', 'snacks', 'sushi', 'drinks'], menu: 'padthai', zones: ['vitebsk'] },
+        { id: 'v_chasu', city: 'vitebsk', name: 'Чайная Chasu', cover: 'u/r-v-chasu', rating: 4.7, reviews: 18, time: '25–40', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['drinks', 'desserts'], menu: 'zerna', zones: ['vitebsk'] },
+        { id: 'v_kousai', city: 'vitebsk', name: 'Кусай', cover: 'u/r-v-kousai', rating: 4.5, reviews: 12, time: '40–60', fee: 6, min: 20, cats: ['grill', 'snacks', 'drinks'], menu: 'tsypa', zones: ['vitebsk'] },
+        { id: 'v_kapibaravtb', city: 'vitebsk', name: 'Капибара Витебск', cover: 'u/r-v-kapibaravtb', rating: 4.3, reviews: 3, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'koisushi', zones: ['vitebsk'] },
+        { id: 'v_sushiwokvitebsk', city: 'vitebsk', name: 'Суши Wok Витебск', cover: 'u/r-v-sushiwokvitebsk', rating: 4.8, reviews: 3, time: '40–60', fee: 6, min: 20, cats: ['sushi', 'soups', 'snacks', 'drinks'], menu: 'sushihouse', zones: ['vitebsk'] },
+        { id: 'v_talysh', city: 'vitebsk', name: 'Талыш', cover: 'u/r-v-talysh', rating: 4.6, reviews: 1, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'home'], menu: 'kavkaz', zones: ['vitebsk'] },
+        { id: 'v_shaurmavtb', city: 'vitebsk', name: 'Шаурма', cover: 'u/r-v-shaurmavtb', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_one_million', city: 'vitebsk', name: 'One million', cover: 'u/r-v-one_million', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'soups', 'grill', 'snacks'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_marvin', city: 'vitebsk', name: 'Марвин', cover: 'u/r-v-marvin', rating: 4.6, reviews: 19, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'grill', 'snacks'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_uklima', city: 'vitebsk', name: 'У Клима', cover: 'u/r-v-uklima', rating: 4.3, reviews: 15, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'grill', 'snacks'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_salsavitebsk', city: 'vitebsk', name: 'Salsa', cover: 'u/r-v-salsavitebsk', rating: 4.8, reviews: 3, time: '40–60', fee: 5, min: 20, cats: ['home', 'grill', 'breakfast'], menu: 'terra', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_soho', city: 'vitebsk', name: 'SOHO lounge bar', cover: 'u/r-v-soho', rating: 4.6, reviews: 18, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'breakfast', 'snacks'], menu: 'vasilki', zones: ['vitebsk'] },
+        { id: 'v_trattoria', city: 'vitebsk', name: 'Траттория на Толстого', cover: 'u/r-v-trattoria', rating: 4.1, reviews: 17, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'home', 'desserts'], menu: 'pastadeli', zones: ['vitebsk'] },
+        { id: 'v_shava_kava', city: 'vitebsk', name: 'Шава-Кава', cover: 'u/r-v-shava_kava', rating: 4.5, reviews: 15, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_pon_pushkavtb', city: 'vitebsk', name: 'Pon-Pushka Витебск', cover: 'u/r-v-pon_pushkavtb', rating: 4.9, reviews: 14, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['desserts', 'breakfast', 'drinks'], menu: 'myloverberry', zones: ['vitebsk'] },
+        { id: 'v_dabl_u', city: 'vitebsk', name: 'Дабл Ю', cover: 'u/r-v-dabl_u', rating: 4.1, reviews: 13, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_minta', city: 'vitebsk', name: 'Minta', cover: 'u/r-v-minta', rating: 4.4, reviews: 13, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'snacks', 'home'], menu: 'pizzatruck', zones: ['vitebsk'] },
+        { id: 'v_seventhsouth', city: 'vitebsk', name: 'Seventh South', cover: 'u/r-v-seventhsouth', rating: 4.5, reviews: 10, time: '40–60', fee: 6, min: 20, cats: ['pizza', 'snacks', 'drinks'], menu: 'pizzatruck', zones: ['vitebsk'] },
+        { id: 'v_atelier_culinaire', city: 'vitebsk', name: 'Atelier Culinaire · Мастерская еды', cover: 'u/r-v-atelier_culinaire', rating: 4.2, reviews: 8, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'grill', 'desserts'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_crazy', city: 'vitebsk', name: 'Crazy Шаурма на Правды', cover: 'u/r-v-crazy', rating: 4.3, reviews: 3, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_sushimafiabilevo', city: 'vitebsk', name: 'Суши Мафия Билево', cover: 'u/r-v-sushimafiabilevo', rating: 4.7, reviews: 2, time: '40–60', fee: 3.5, min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'fusion', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_caterbox', city: 'vitebsk', name: 'CaterBox', cover: 'u/r-v-caterbox', rating: 4.6, reviews: 1, time: '40–60', fee: 15, min: 20, cats: ['snacks', 'home', 'desserts'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_easypizzavit', city: 'vitebsk', name: 'Изи Пицца Витебск', cover: 'u/r-v-easypizzavit', rating: 4.6, reviews: 1, time: '40–60', fee: 8, min: 20, cats: ['pizza', 'snacks', 'drinks'], menu: 'dominos', zones: ['vitebsk'] },
+        { id: 'v_sladkiyflorist', city: 'vitebsk', name: 'Сладкий флорист', cover: 'u/r-v-sladkiyflorist', rating: 4.7, reviews: 18, time: '40–60', fee: 10, min: 20, cats: ['desserts', 'flowers'], menu: 'myloverberry', zones: ['vitebsk'] },
+        { id: 'v_tsypavitebsk', city: 'vitebsk', name: 'Цыпа Витебск', cover: 'u/r-v-tsypavitebsk', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'snacks', 'drinks'], menu: 'tsypa', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_belayastsaplyavitebsk', city: 'vitebsk', name: 'Белая цапля', cover: 'u/r-v-belayastsaplyavitebsk', rating: 4.7, reviews: 18, time: '40–60', fee: 0, min: 15, cats: ['desserts', 'breakfast', 'drinks'], menu: 'myloverberry', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_bulbaizpechi', city: 'vitebsk', name: 'Бульба из печи', cover: 'u/r-v-bulbaizpechi', rating: 4.7, reviews: 18, time: '40–60', fee: 5, min: 20, cats: ['home', 'snacks'], menu: 'vasilki', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_katusha_vorony', city: 'vitebsk', name: 'Загородное кафе «Катюша»', cover: 'u/r-v-katusha_vorony', rating: 4.8, reviews: 3, time: '60–75', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'grill', 'soups'], menu: 'podvorie', zones: ['vitebsk'] },
+        { id: 'v_shaurmanauglu', city: 'vitebsk', name: 'Шаурма на углу', cover: 'u/r-v-shaurmanauglu', rating: 4.6, reviews: 9, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_worldstreetfood', city: 'vitebsk', name: 'World Street Food', cover: 'u/r-v-worldstreetfood', rating: 4.9, reviews: 7, time: '40–60', fee: 5, min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'burgerking', zones: ['vitebsk'] },
+        { id: 'v_koster', city: 'vitebsk', name: 'Koster', cover: 'u/r-v-koster', rating: 4.3, reviews: 7, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'home', 'snacks'], menu: 'mangal', zones: ['vitebsk'] },
+        { id: 'v_damask', city: 'vitebsk', name: 'Дамаск', cover: 'u/r-v-damask', rating: 4.9, reviews: 5, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_naraionevit', city: 'vitebsk', name: 'На районе Витебск', cover: 'u/r-v-naraionevit', rating: 4.8, reviews: 5, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'burgerking', zones: ['vitebsk'] },
+        { id: 'v_horoshemesto', city: 'vitebsk', name: 'Хорошее место', cover: 'u/r-v-horoshemesto', rating: 4.8, reviews: 4, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'soups'], menu: 'podvorie', zones: ['vitebsk'] },
+        { id: 'v_granatvitebsk', city: 'vitebsk', name: 'Гранат Витебск', cover: 'u/r-v-granatvitebsk', rating: 4.9, reviews: 3, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'home', 'snacks'], menu: 'kavkaz', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_arabistavtb', city: 'vitebsk', name: 'Арабиста', cover: 'u/r-v-arabistavtb', rating: 4.8, reviews: 3, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_barbeqtsilin', city: 'vitebsk', name: 'Барбекю цзилинь', cover: 'u/r-v-barbeqtsilin', rating: 4.8, reviews: 3, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'grill', 'snacks'], menu: 'lichi', zones: ['vitebsk'] },
+        { id: 'v_donerroyalfood', city: 'vitebsk', name: 'Doner Royal Food', cover: 'u/r-v-donerroyalfood', rating: 3.2, reviews: 2, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_bystyperekus', city: 'vitebsk', name: 'Быстрый перекус', cover: 'u/r-v-bystyperekus', rating: 3.8, reviews: 2, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'snacks', 'drinks'], menu: 'tempo', zones: ['vitebsk'] },
+        { id: 'v_chmel', city: 'vitebsk', name: 'Чмель', cover: 'u/r-v-chmel', rating: 4.7, reviews: 2, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'burgerking', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_beirutvitebsk', city: 'vitebsk', name: 'Бейрут', cover: 'u/r-v-beirutvitebsk', rating: 2.0, reviews: 1, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_momocafe', city: 'vitebsk', name: 'МОМО', cover: 'u/r-v-momocafe', rating: 2.0, reviews: 1, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'home', 'snacks'], menu: 'letitbe', zones: ['vitebsk'] },
+        { id: 'v_donermask', city: 'vitebsk', name: 'Донер Маск', cover: 'u/r-v-donermask', rating: 4.3, reviews: 1, time: '40–60', fee: 10, min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_prichalvit', city: 'vitebsk', name: 'Причал Витебск', cover: 'u/r-v-prichalvit', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'snacks', 'grill'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_rozabarvit', city: 'vitebsk', name: 'Роза', cover: 'u/r-v-rozabarvit', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_shawerma2', city: 'vitebsk', name: 'Шаверма #2', cover: 'u/r-v-shawerma2', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_madagaskar', city: 'vitebsk', name: 'Мадагаскар', cover: 'u/r-v-madagaskar', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'snacks', 'drinks'], menu: 'tempo', zones: ['vitebsk'] },
+        { id: 'v_pitvitebsk', city: 'vitebsk', name: 'Pit', cover: 'u/r-v-pitvitebsk', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['breakfast', 'desserts'], menu: 'benedikt', zones: ['vitebsk'] },
+        { id: 'v_sova', city: 'vitebsk', name: 'Сова', cover: 'u/r-v-sova', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'home', 'snacks'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_burgerok', city: 'vitebsk', name: 'Бургер’ок', cover: 'u/r-v-burgerok', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'burgerking', zones: ['vitebsk'] },
+        { id: 'v_malva', city: 'vitebsk', name: 'Мальва', cover: 'u/r-v-malva', rating: 4.7, reviews: 18, time: '40–60', fee: 7, min: 20, cats: ['desserts', 'flowers'], menu: 'myloverberry', zones: ['vitebsk'] },
+        { id: 'v_jberrichocolate', city: 'vitebsk', name: 'J Berri Chocolate', cover: 'u/r-v-jberrichocolate', rating: 4.7, reviews: 18, time: '40–60', fee: 5, min: 20, cats: ['desserts', 'flowers'], menu: 'myloverberry', zones: ['vitebsk'] },
+        { id: 'v_nastindessertss', city: 'vitebsk', name: 'Nastin Dessertss', cover: 'u/r-v-nastindessertss', rating: 4.7, reviews: 18, time: '40–60', fee: 13, min: 20, cats: ['desserts', 'breakfast'], menu: 'myloverberry', zones: ['vitebsk'] },
+        { id: 'v_iberivtb', city: 'vitebsk', name: 'Иберия · Грузинская кухня', cover: 'u/r-v-iberivtb', rating: 4.8, reviews: 59, time: '40–60', fee: 8, min: 20, cats: ['home', 'soups', 'grill'], menu: 'kavkaz', zones: ['vitebsk'] },
+        { id: 'v_tochka', city: 'vitebsk', name: 'Точка Витебск', cover: 'u/r-v-tochka', rating: 4.7, reviews: 340, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_avtovkus', city: 'vitebsk', name: 'Сто обедов', cover: 'u/r-v-avtovkus', rating: 4.9, reviews: 234, time: '40–60', fee: 5, min: 20, cats: ['home', 'soups'], menu: 'podvorie', zones: ['vitebsk'] },
+        { id: 'v_nino', city: 'vitebsk', name: 'Нино', cover: 'u/r-v-nino', rating: 4.6, reviews: 233, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'grill', 'soups'], menu: 'kavkaz', zones: ['vitebsk'] },
+        { id: 'v_royalburum', city: 'vitebsk', name: 'Royal Burum', cover: 'u/r-v-royalburum', rating: 4.7, reviews: 113, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'home'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_gb', city: 'vitebsk', name: 'Gastrobar', cover: 'u/r-v-gb', rating: 4.6, reviews: 36, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'breakfast', 'grill'], menu: 'benedikt', zones: ['vitebsk'] },
+        { id: 'v_volna', city: 'vitebsk', name: 'Волна Суши Витебск', cover: 'u/r-v-volna', rating: 4.9, reviews: 158, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'sushihouse', zones: ['vitebsk'] },
+        { id: 'v_gorod', city: 'vitebsk', name: 'Город', cover: 'u/r-v-gorod', rating: 4.6, reviews: 157, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'home', 'desserts'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_na_ugliach', city: 'vitebsk', name: 'На углях Витебск', cover: 'u/r-v-na_ugliach', rating: 4.5, reviews: 31, time: '40–60', fee: 0, min: 15, cats: ['grill', 'home', 'snacks'], menu: 'mangal', zones: ['vitebsk'] },
+        { id: 'v_chic_ponchic', city: 'vitebsk', name: 'Чик-Пон-Чик', cover: 'u/r-v-chic_ponchic', rating: 4.6, reviews: 1, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'breakfast', 'desserts'], menu: 'papochka', zones: ['vitebsk'] },
+        { id: 'v_sushkobar', city: 'vitebsk', name: 'Sushko', cover: 'u/r-v-sushkobar', rating: 4.6, reviews: 1, time: '40–60', fee: 5, min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'artsushi', zones: ['vitebsk'] },
+        { id: 'v_nakolesahvtb', city: 'vitebsk', name: 'Шаурма на колесах', cover: 'u/r-v-nakolesahvtb', rating: 4.3, reviews: 1, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_unclestep', city: 'vitebsk', name: 'UncleStep', cover: 'u/r-v-unclestep', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'snacks', 'home'], menu: 'mangal', zones: ['vitebsk'] },
+        { id: 'v_asalodavitebsk', city: 'vitebsk', name: 'Асалода', cover: 'u/r-v-asalodavitebsk', rating: 4.7, reviews: 18, time: '40–60', fee: 10, min: 20, cats: ['desserts', 'flowers'], menu: 'myloverberry', zones: ['vitebsk'] },
+        { id: 'v_dtimeobed', city: 'vitebsk', name: 'DTime Комплексные обеды', cover: 'u/r-v-dtimeobed', rating: 4.7, reviews: 8, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'soups'], menu: 'podvorie', zones: ['vitebsk'] },
+        { id: 'v_korkakrosh', city: 'vitebsk', name: 'Корка и крошки', cover: 'u/r-v-korkakrosh', rating: 4.8, reviews: 4, time: '40–60', fee: 7, min: 20, cats: ['desserts', 'breakfast'], menu: 'zerna', zones: ['vitebsk'] },
+        { id: 'v_blinnydvor', city: 'vitebsk', name: 'Блинный двор', cover: 'u/r-v-blinnydvor', rating: 3.8, reviews: 2, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['breakfast', 'home', 'desserts'], menu: 'benedikt', zones: ['vitebsk'] },
+        { id: 'v_madaniatfrunz', city: 'vitebsk', name: 'Шаурма · Маданият на Фрунзе', cover: 'u/r-v-madaniatfrunz', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_foodparkvit', city: 'vitebsk', name: 'Food Park', cover: 'u/r-v-foodparkvit', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_pharaonvitebsk', city: 'vitebsk', name: 'Фараон', cover: 'u/r-v-pharaonvitebsk', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_nastbakery', city: 'vitebsk', name: 'Настоящая пекарня', cover: 'u/r-v-nastbakery', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['breakfast', 'home', 'desserts'], menu: 'papochka', zones: ['vitebsk'] },
+        { id: 'v_liliyavitebsk', city: 'vitebsk', name: 'Лилия', cover: 'u/r-v-liliyavitebsk', rating: 4.9, reviews: 12, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['flowers'], menu: 'flora', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_gippo', city: 'vitebsk', name: 'Гиппо Витебск', cover: 'u/r-v-gippo', rating: 4.8, reviews: 792, time: '180–240', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'breakfast', 'desserts', 'drinks'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_belmarket', city: 'vitebsk', name: 'Белмаркет Витебск', cover: 'u/r-v-belmarket', rating: 4.5, reviews: 71, time: '180–240', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['home', 'breakfast', 'desserts', 'drinks'], menu: 'podvorie', zones: ['vitebsk'] },
+        { id: 'v_kapuchinoby', city: 'vitebsk', name: 'Капучино.by', cover: 'u/r-v-kapuchinoby', rating: 4.7, reviews: 7, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['drinks', 'desserts', 'breakfast'], menu: 'zerna', zones: ['vitebsk'] },
+        { id: 'v_kopchenka', city: 'vitebsk', name: 'Копчёнка', cover: 'u/r-v-kopchenka', rating: 4.7, reviews: 2, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['grill', 'snacks', 'home'], menu: 'pivovar', zones: ['vitebsk'] }
+    ];
+    function allRests() { return RESTS.concat(VITEBSK_RESTS); }
+    function cityRests(cid) { return (cid || S.city) === 'vitebsk' ? VITEBSK_RESTS : RESTS; }
+    function rest(id) { for (var i = 0; i < RESTS.length; i++) if (RESTS[i].id === id) return RESTS[i]; for (var j = 0; j < VITEBSK_RESTS.length; j++) if (VITEBSK_RESTS[j].id === id) return VITEBSK_RESTS[j]; }
+    function restMenu(id) { var r = rest(id); return MENUS[id] || (r && r.menu && MENUS[r.menu]) || MENUS.dominos; }
+    function restDealsRules(id) { var r = rest(id); return DEAL_RULES[id] || (r && r.menu && DEAL_RULES[r.menu]) || []; }
     /* «О заведении» (10.11). Часы — по дням с понедельника; оплата: cash — наличными курьеру, term — картой курьеру, online — картой
        онлайн; юр. лица и УНП — образцы стенда */
     var H_DAY = function (a, b) { return [a, a, a, a, b || a, b || a, a]; };
@@ -6849,6 +6982,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
                     if (o.lat != null && o.lng != null) { ex.lat = +o.lat; ex.lng = +o.lng; }
                     ADDRS.push(ex);
                     if (o.c === 'minsk') RESTS.forEach(function (r) { if (r.zones.indexOf('home') !== -1) r.zones.push(ex.id); });
+                    if (o.c === 'vitebsk') VITEBSK_RESTS.forEach(function (r) { if (r.zones.indexOf(ex.id) === -1) r.zones.push(ex.id); });
                 } else if (ex) {
                     if (o.f != null) ex.flat = o.f;
                     if (o.e != null) ex.entr = o.e;
@@ -6901,7 +7035,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '30.11 · 19:33';
+    var BUILD = '30.11 · 21:43';
 
     /* ── состояние ── */
     var S = {
@@ -6998,7 +7132,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function plural(n, a, b, c) { var m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-    function delivers(r) { return r.zones.indexOf(S.addr) !== -1; }
+    function delivers(r) { if (r && r.city === 'vitebsk') return S.city === 'vitebsk' && (!S.addr || r.zones.indexOf(S.addr) !== -1); return r.zones.indexOf(S.addr) !== -1; }
     // везёт курьер-партнёр Clever.by (courier: 'clever'), остальные — своими курьерами. Значок — курьер из шапки главной, без
     // плашки; касание (мышь — наведение) показывает подсказку (tipShow). У таких заведений доставка дешевеет с суммой (feeFor)
     function byClever(r) { return !!(r && r.courier === 'clever'); }
@@ -7189,8 +7323,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     };
     function dealWhen(w) { if (w !== 'wd16') return true; var d = new Date(), wd = d.getDay(); return wd >= 1 && wd <= 5 && d.getHours() < 16; }
     function cartDeals(goods) {
-        var out = { lines: [], gifts: [], hints: [], sum: 0 }, rid = S.cartRest, L = DEAL_RULES[rid]; if (!L || !live().length) return out;
-        var menu = MENUS[rid] || [], inCat = function (cat, id) { var c = menu.filter(function (x) { return x.id === cat; })[0]; return !!(c && c.items.indexOf(id) > -1); };
+        var out = { lines: [], gifts: [], hints: [], sum: 0 }, rid = S.cartRest, L = restDealsRules(rid); if (!L.length || !live().length) return out;
+        var menu = restMenu(rid), inCat = function (cat, id) { var c = menu.filter(function (x) { return x.id === cat; })[0]; return !!(c && c.items.indexOf(id) > -1); };
         var units = function (test) { var u = []; live().forEach(function (c) { if (test(c.dish)) for (var i = 0; i < c.qty; i++) u.push(c.price); }); return u.sort(function (a, b) { return b - a; }); };
         var r2 = function (v) { return Math.round(v * 100) / 100; }, sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); }, pairs = {};
         var lim = function (n) { return money(Math.max(.01, r2(n))); };
@@ -9234,7 +9368,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             '</span></button>';
     }
     function filteredRests() {
-        return RESTS.filter(function (r) {
+        return cityRests().filter(function (r) {
             if (S.cat && r.cats.indexOf(S.cat) === -1) return false;
             if (S.filters.free && r.fee) return false;
             if (S.filters.fast && parseInt(r.time.split('–')[1], 10) > 50) return false;
@@ -9245,7 +9379,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     }
     function renderHome(soft) {
         var a = addr(S.addr), c = city();
-        var anyOn = RESTS.some(delivers);
+        var anyOn = cityRests().some(delivers);
         var list = filteredRests();
         var h = '', P = [], cut = function (k) { P.push([k, h]); h = ''; };   // блоки по порядку: [ключ, разметка] — у каждого один верхний элемент
         h += '<header class="hero">' + pepFree('hero__pep') +
@@ -9972,7 +10106,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         // 15.11, ночью: «Открытка в подарок — да, это подарок, а не акция со скидкой. Всё, что идёт целиком — это всегда подарок»:
         // своя акция без скидки (нет «%» и «−» в начале) — плашка подарка (сиреневая, коробка), как и бейдж на главной (restBadges)
         // 17.11: d — правило акции в корзине (DEAL_RULES; по нему пишет условия шторка акции), till — срок, как в подписи плашки
-        var DR = DEAL_RULES[r.id] || [];
+        var DR = restDealsRules(r.id);
         if (r.promo) L.push({ t: r.promo, s: 'до ' + promoEnd(), ic: /%/.test(r.promo) || r.promo.charAt(0) === '−' ? 'i-percent' : 'i-gift', d: (DR[0] || {}).id, till: 1 });
         if (r.gift || !r.promo) L.push({ t: gd ? gd.t : 'Блюдо в подарок', s: 'при заказе от 40\u00a0\u20C5', ic: 'i-gift', g: gd && gd.g, d: gd && (DR.filter(function (q) { return q.dish === gd.g; })[0] || {}).id });
         return L.concat(EXTRA_DEALS[r.id] || []);
@@ -10364,7 +10498,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (k === 'dlv') { if (!r.freeFrom) return null; d.title = 'Доставка 0 ⃅'; d.ic = 'i-courier'; return d; }
         var x = restDeals(r)[+t.dataset.di]; if (!x) return null;
         d.title = x.t; d.ic = x.ic; d.g = x.g; d.n = t.dataset.n; d.till = x.till;
-        d.rule = (DEAL_RULES[r.id] || []).filter(function (q) { return q.id === x.d; })[0] || null;
+        d.rule = restDealsRules(r.id).filter(function (q) { return q.id === x.d; })[0] || null;
         return d;
     }
     // разметка предмета: та же, что в углу плашки (новая — у термосумки своя обрезка перчика с новым id)
@@ -10521,7 +10655,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
        lead — одной фразой, rows — строки условий [значок, заголовок, пояснение], gift — карточка подарка, st — сколько осталось */
     function dealText(d) {
         var r = d.r, q = d.rule, rows = [], lead = '', gift = '', st = '', cta = 'ok';
-        var cat = function (id) { var c = (MENUS[r.id] || []).filter(function (x) { return x.id === id; })[0]; return esc(c ? c.name : id); };
+        var cat = function (id) { var c = restMenu(r.id).filter(function (x) { return x.id === id; })[0]; return esc(c ? c.name : id); };
         var mine = S.cartRest === r.id && live().length > 0, goods = mine ? cartGoods() : 0;
         var bar = function (txt, p) { return '<div class="dls__st"><span>' + esc(txt) + '</span><i class="dls__pg"><i style="--p:' + Math.max(.02, Math.min(1, p)).toFixed(3) + '"></i></i></div>'; };
         if (d.k === 'pick') {
@@ -10536,7 +10670,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             rows.push(['i-check', 'Как получить', 'Ничего делать не нужно — в корзине доставка станет бесплатной сама']);
             if (mine) st = goods >= r.freeFrom ? bar('Доставка уже бесплатно', 1) : bar('Ещё ' + money(r.freeFrom - goods) + ' — и доставка бесплатно', goods / r.freeFrom);
         } else if (q && q.k === 'gift') {
-            var dish = q.dish && DISHES[q.dish], nm = q.name || (dish ? dish.name : ''), pr = q.pair && (DEAL_RULES[r.id] || []).filter(function (x) { return x.id === q.pair; })[0];
+            var dish = q.dish && DISHES[q.dish], nm = q.name || (dish ? dish.name : ''), pr = q.pair && restDealsRules(r.id).filter(function (x) { return x.id === q.pair; })[0];
             lead = dish ? '' : pr ? 'К комбо при заказе от ' + dlsNum(q.from) : q.from ? 'При заказе от ' + dlsNum(q.from) : 'К любому заказу';   // подарок-блюдо: условие — в шапке (dlsFor)
             gift = dish ? dlsGift(dish, nm) : '';   // без блюда — заголовок «Соус к шашлыку в подарок» под коробкой, карточка не нужна
             if (pr) rows.push(['i-pizza', 'Комбо', 'Блюдо из раздела «' + cat(pr.a) + '» и блюдо из раздела «' + cat(pr.b) + '»']);
@@ -10800,7 +10934,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     }
     function renderRest(id) {
         curRest = id;
-        var r = rest(id), menu = MENUS[id] || MENUS.dominos, on = delivers(r);
+        var r = rest(id), menu = restMenu(id), on = delivers(r);
         var popular = [];
         menu.forEach(function (s) { s.items.forEach(function (it) { if (DISHES[it].pop) popular.push(it); }); });
         var fee = (r.fee ? String(r.fee).replace('.', ',') : '0') + '\u00a0' + BYN;
@@ -10822,7 +10956,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         h += menu.map(function (s) {
             return '<section class="msec" id="m-' + s.id + '"><h2 class="h">' + s.name + '</h2><div class="grid2">' + s.items.map(function (it) { return itemCard(it, id); }).join('') + '</div></section>';
         }).join('');
-        h += '<p class="endnote">' + esc(r.name) + ' · Минск<br>Меню и цены от заведения</p><div style="height:110px"></div></div>';
+        h += '<p class="endnote">' + esc(r.name) + ' · ' + (r.city ? city(r.city).name : 'Минск') + '<br>Меню и цены от заведения</p><div style="height:110px"></div></div>';
         var scr = document.getElementById('s-rest');
         var tb0 = document.getElementById('tabbar'); if (tb0 && scr.contains(tb0)) app.appendChild(tb0);
         scr.innerHTML = h;
@@ -12458,8 +12592,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     }
     // сохранённые адреса — история: ничего не выбрано заранее, строку выбирают одним нажатием
     function addrRow(a) {
-        var n = RESTS.filter(function (r) { return r.zones.indexOf(a.id) !== -1; }).length;
-        return '<button type="button" class="arow arow--hist" data-act="pick-addr" data-id="' + a.id + '"><span class="arow__ic">' + ic('i-clock') + '</span><span><b>' + esc(a.street) + '</b><small>' + a.city + ' · ' + (n ? 'доставляют ' + n + ' из ' + RESTS.length : 'пока никто не доставляет') + '</small></span></button>';
+        var pool = cityRests(cityOf(a)), n = pool.filter(function (r) { return r.zones.indexOf(a.id) !== -1; }).length;
+        return '<button type="button" class="arow arow--hist" data-act="pick-addr" data-id="' + a.id + '"><span class="arow__ic">' + ic('i-clock') + '</span><span><b>' + esc(a.street) + '</b><small>' + a.city + ' · ' + (n ? 'доставляют ' + n + ' из ' + pool.length : 'пока никто не доставляет') + '</small></span></button>';
     }
     // строка шторки «Недавние адреса» («Один экран»): метка, как на карте, и только город — без «доставляют N из M»
     function histRow(a) {
@@ -15226,6 +15360,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         ADDRS.push(a);
         // в Минске новый адрес обслуживают те же заведения, что и «Дом»
         if (c.id === 'minsk') RESTS.forEach(function (r) { if (r.zones.indexOf('home') !== -1) r.zones.push(id); });
+        if (c.id === 'vitebsk') VITEBSK_RESTS.forEach(function (r) { if (r.zones.indexOf(id) === -1) r.zones.push(id); });
         S.addr = id;
         saveLastAddr();
         return a;
@@ -16149,7 +16284,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         var t = cartTotals(), on = delivers(r), a = addr(S.addr);
         h += '<div class="scroll"><div class="citems">' + S.cart.map(cartRow).join('') + giftRows(t) + '</div>' + dlvHtml(r);
 
-        var ups = (MENUS[r.id] || MENUS.dominos).reduce(function (a, s) { return a.concat(s.items); }, []).filter(function (id) { return !dishQty(id); }).slice(-5).reverse();
+        var ups = restMenu(r.id).reduce(function (a, s) { return a.concat(s.items); }, []).filter(function (id) { return !dishQty(id); }).slice(-5).reverse();
         if (ups.length) {
             h += '<div class="sec"><div class="sec__head pad"><h2 class="h">Добавить к заказу?</h2></div><div class="hscroll">' + ups.map(function (id) {
                 var d = DISHES[id];
@@ -16162,7 +16297,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
 
         // «Привезём за N минут» и адрес — убрали (06.11: «лишняя информация, на зелёной плашке неуверенного цвета»); остаётся только
         // предупреждение, когда сюда заведение не доставляет: без него заказ не оформить
-        if (!on) h += '<div class="sec"><div class="notice">' + ic('i-alert') + '<b>Сюда «' + esc(r.name) + '» не доставляет</b><p>' + addrFull() + '. Выберите адрес в Минске, и заказ можно будет оформить.</p><button type="button" data-act="open-addr">Сменить адрес</button></div></div>';
+        if (!on) h += '<div class="sec"><div class="notice">' + ic('i-alert') + '<b>Сюда «' + esc(r.name) + '» не доставляет</b><p>' + addrFull() + '. Выберите адрес в ' + (r.city ? city(r.city).where : 'Минске') + ', и заказ можно будет оформить.</p><button type="button" data-act="open-addr">Сменить адрес</button></div></div>';
 
         // промокод — один из шести видов (Варианты → «Промокод в корзине»); подсказка — сразу под ним
         h += promoHtml(t);
@@ -18429,7 +18564,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
            Шапка — как у соглашения: название, под ним кухня и рейтинг, крестик на строке заголовка; лента уходит под стекло.
            Разделы — карточками, как в заказе и оформлении (cgrp): заголовок раздела над карточкой. Метка — та же, что у адреса
            в оформлении (coPinEl: метка шторки адреса с тенью), падает на карту так же */
-        var r = rest(d.id), a = ABOUT[r.id] || ABOUT.dominos, own = !byClever(r), wd = (new Date().getDay() + 6) % 7, nw = abNow(a);
+        var r = rest(d.id), a = ABOUT[r.id] || (r.menu && ABOUT[r.menu]) || ABOUT.dominos, own = !byClever(r), wd = (new Date().getDay() + 6) % 7, nw = abNow(a);
         abCur = { r: r, a: a, z: -1, pin: -1, nt: nw.txt };
         var cuis = r.cats.map(function (c) { var x = CATS.filter(function (q) { return q.id === c; })[0]; return x ? x.name : ''; }).filter(Boolean).slice(0, 3).join(' · ');
         var zone = own
@@ -18448,7 +18583,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             '<h3 class="ab__t">Время работы<span class="ab__now' + (nw.on ? ' is-on' : '') + '"><i></i>' + nw.txt + '</span></h3><div class="cgrp ab__g">' +
                 a.hrs.map(function (h, i) { return '<div class="ab__h' + (i === wd ? ' is-today' : '') + '"><span>' + AB_DAYS[i] + '</span><b class="num">' + h + '</b>' + (i === wd ? '<em>Сегодня</em>' : '') + '</div>'; }).join('') + '</div>' +
             '<h3 class="ab__t">Адрес и оплата</h3><div class="cgrp ab__g">' +
-                '<div class="ccell ccell--ro ab__c"><span class="ccell__v">' + esc(PICKS[restPicks(r)[0]].st) + '</span><small class="ccell__s">Минск · можно забрать самому</small></div>' +
+                '<div class="ccell ccell--ro ab__c"><span class="ccell__v">' + esc(PICKS[restPicks(r)[0]].st) + '</span><small class="ccell__s">' + (r.city ? city(r.city).name : 'Минск') + ' · можно забрать самому</small></div>' +
                 '<div class="ccell ccell--ro ab__c"><span class="ab__pays">' + a.pay.map(function (k) { return '<span class="ab__pc">' + ic(AB_PAY[k][0]) + AB_PAY[k][1] + '</span>'; }).join('') + '</span></div></div>' +
             '<p class="ab__lg">' + esc(a.lg[0]) + ' · УНП <span class="num">' + a.lg[1] + '</span><br>' + esc(a.lg[2]) + '</p>' +
             '</div></div>';
@@ -19982,7 +20117,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
        карточка сжимается и тает, остальные съезжают на её место (FLIP). Заведения — обложками, сердце на стекле; уходят так же.
        Пусто — Перчик и сердце, которое бьётся */
     function favCounts() {
-        var d = Object.keys(S.fav).filter(function (k) { return S.fav[k]; }).length, r = RESTS.filter(function (x) { return S.favRest[x.id]; }).length;
+        var d = Object.keys(S.fav).filter(function (k) { return S.fav[k]; }).length, r = allRests().filter(function (x) { return S.favRest[x.id]; }).length;
         return d || r ? d + ' ' + plural(d, 'блюдо', 'блюда', 'блюд') + ' и ' + r + ' ' + plural(r, 'заведение', 'заведения', 'заведений') : 'Сохраняйте любимое сердечком';
     }
     function favEmpty(k) {
@@ -19993,7 +20128,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     }
     function renderFav(soft) {
         var dishes = Object.keys(S.fav).filter(function (k) { return S.fav[k]; });
-        var rests = RESTS.filter(function (r) { return S.favRest[r.id]; });
+        var rests = allRests().filter(function (r) { return S.favRest[r.id]; });
         /* 08.11: «таб Избранное — оформи, как и пустую корзину: заголовок сверху, крупное бьющееся сердце по центру — это если пусто;
            слоган «Сохраняйте любимое сердечком» не нужен — ты уже эту инструкцию даёшь ниже». Ничего нет — ни подписи, ни
            переключателя «Блюда / Заведения» (переключать нечего): сердце, что здесь будет и как добавить, «К ресторанам» */
@@ -20224,7 +20359,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (!q) { box.innerHTML = sqEmpty(); if (was) riseIn($$('.sq__sec', box), 0); return; }
         var norm = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е'); };
         var hasQ = function (s) { return norm(s).indexOf(q) !== -1 || (LANG !== 'ru' && norm(tr(s)).indexOf(q) !== -1); };
-        var rs = RESTS.filter(function (r) { return hasQ(r.name) || r.cats.some(function (c) { var ct = CATS.filter(function (x) { return x.id === c; })[0]; return ct && hasQ(ct.name); }); });
+        var rs = cityRests().filter(function (r) { return hasQ(r.name) || r.cats.some(function (c) { var ct = CATS.filter(function (x) { return x.id === c; })[0]; return ct && hasQ(ct.name); }); });
         var ds = [];
         Object.keys(MENUS).forEach(function (rid) {
             MENUS[rid].forEach(function (s) {
