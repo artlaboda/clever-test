@@ -6901,7 +6901,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '30.11 · 18:45';
+    var BUILD = '30.11 · 18:51';
 
     /* ── состояние ── */
     var S = {
@@ -20724,11 +20724,18 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         pickled_carrot:  { name: 'Маринованная морковь', add: 1.50 },
         daikon:          { name: 'Дайкон', add: 1.80 },
         beans:           { name: 'Фасоль', add: 1.80 },
-        greens:          { name: 'Зелень', add: 1.20 }
+        greens:          { name: 'Зелень', add: 1.20 },
+        hard_cheese:     { name: 'Сыр твёрдый', add: 2.50 },
+        cream_cheese:    { name: 'Сыр творожный', add: 3.00 },
+        suluguni:        { name: 'Сыр «Сулугуни»', add: 3.00 },
+        feta:            { name: 'Сыр «Фета»', add: 3.00 },
+        dorblu:          { name: 'Сыр «Дорблю»', add: 4.00 },
+        smoked_cheese:   { name: 'Сыр копчёный', add: 2.50 },
+        cheese_cap:      { name: 'Сырная шапка', add: 3.50 }
     };
     var DEV_ADDON_GROUPS = [
         { t: 'Овощи, грибы и зелень', keys: ['olives', 'onion', 'jalapeno', 'mushrooms', 'pickles', 'pt_broccoli', 'pt_shiitake', 'pt_muer', 'pt_spicy', 'pt_cucumber', 'pt_corn', 'pt_fried_onion', 'pt_edamame', 'pickled_onion', 'korean_carrot', 'tomato', 'bell_pepper', 'white_onion', 'cabbage', 'chuka', 'iceberg', 'honey_mushrooms', 'cherry_tomato', 'avocado', 'caramel_onion', 'pickled_carrot', 'daikon', 'beans', 'greens'] },
-        { t: 'Сыры', keys: ['mozzarella', 'cheddar', 'pt_parmesan'] },
+        { t: 'Сыры', keys: ['mozzarella', 'cheddar', 'pt_parmesan', 'hard_cheese', 'cream_cheese', 'suluguni', 'feta', 'dorblu', 'smoked_cheese', 'cheese_cap'] },
         { t: 'Мясо, колбасы и котлеты', keys: ['bacon', 'pt_bacon', 'pt_chicken', 'pt_pork', 'pt_beef', 'pt_duck', 'pt_popcorn', 'pt_sausage'] },
         { t: 'Морепродукты и азиатские добавки', keys: ['pt_seafood', 'pt_shrimp', 'pt_salmon', 'pt_tofu', 'pt_egg'] },
         { t: 'Хрустящие, сытные и хлеб', keys: ['pt_peanut'] },
@@ -23768,8 +23775,15 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Супы −{0}%": ["Супы −{0}%","Soups −{0}%"],
         "суши": ["сушы","sushi"],
         "Суши": ["Сушы","Sushi"],
+        "Сыр «Дорблю»": ["Сыр «Дорблю»","Dorblu blue cheese"],
+        "Сыр «Сулугуни»": ["Сыр «Сулугуні»","Suluguni cheese"],
+        "Сыр «Фета»": ["Сыр «Фета»","Feta cheese"],
+        "Сыр копчёный": ["Сыр вэнджаны","Smoked cheese"],
+        "Сыр твёрдый": ["Сыр цвёрды","Hard cheese"],
+        "Сыр творожный": ["Сыр тварожны","Cream cheese"],
         "сыр чеддер": ["сыр чэдэр","cheddar cheese"],
         "Сыр чеддер": ["Сыр чэдэр","Cheddar cheese"],
+        "Сырная шапка": ["Сырная шапка","Baked cheese cap"],
         "сырники": ["сырнікі","syrniki"],
         "Сырные палочки": ["Сырныя палачкі","Cheese sticks"],
         "сырный соус": ["сырны соус","cheese sauce"],
