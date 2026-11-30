@@ -6901,7 +6901,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '30.11 · 19:06';
+    var BUILD = '30.11 · 19:11';
 
     /* ── состояние ── */
     var S = {
@@ -20751,14 +20751,21 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         snow_crab:       { name: 'Снежный краб', add: 4.00 },
         tempura_shrimp:  { name: 'Креветки темпура', add: 8.50 },
         tobiko:          { name: 'Икра тобико', add: 4.00 },
-        nori:            { name: 'Водоросли нори', add: 1.50 }
+        nori:            { name: 'Водоросли нори', add: 1.50 },
+        fries:           { name: 'Картофель фри', add: 3.50 },
+        flatbread:       { name: 'Лепёшка / тортилья', add: 2.00 },
+        onion_rings:     { name: 'Луковые кольца', add: 3.50 },
+        potato_sticks:   { name: 'Картофельная соломка', add: 2.00 },
+        nachos:          { name: 'Начос', add: 2.50 },
+        croutons:        { name: 'Сухарики багетные', add: 1.50 },
+        butter:          { name: 'Сливочное масло', add: 1.50 }
     };
     var DEV_ADDON_GROUPS = [
         { t: 'Овощи, грибы и зелень', keys: ['olives', 'onion', 'jalapeno', 'mushrooms', 'pickles', 'pt_broccoli', 'pt_shiitake', 'pt_muer', 'pt_spicy', 'pt_cucumber', 'pt_corn', 'pt_fried_onion', 'pt_edamame', 'pickled_onion', 'korean_carrot', 'tomato', 'bell_pepper', 'white_onion', 'cabbage', 'chuka', 'iceberg', 'honey_mushrooms', 'cherry_tomato', 'avocado', 'caramel_onion', 'pickled_carrot', 'daikon', 'beans', 'greens'] },
         { t: 'Сыры', keys: ['mozzarella', 'cheddar', 'pt_parmesan', 'hard_cheese', 'cream_cheese', 'suluguni', 'feta', 'dorblu', 'smoked_cheese', 'cheese_cap'] },
         { t: 'Мясо, колбасы и котлеты', keys: ['bacon', 'pt_bacon', 'pt_chicken', 'pt_pork', 'pt_beef', 'pt_duck', 'pt_popcorn', 'pt_sausage', 'ham', 'pepperoni', 'hunting_sausage', 'smoked_chicken', 'salami', 'frankfurter', 'beef_patty', 'chicken_patty', 'pulled_beef', 'munich_sausage', 'carbonade', 'cheese_patty'] },
         { t: 'Морепродукты и азиатские добавки', keys: ['pt_seafood', 'pt_shrimp', 'pt_salmon', 'pt_tofu', 'pt_egg', 'ginger', 'wasabi', 'mussels', 'tuna', 'snow_crab', 'tempura_shrimp', 'tobiko', 'nori'] },
-        { t: 'Хрустящие, сытные и хлеб', keys: ['pt_peanut'] },
+        { t: 'Хрустящие, сытные и хлеб', keys: ['pt_peanut', 'fries', 'flatbread', 'onion_rings', 'potato_sticks', 'nachos', 'croutons', 'butter'] },
         { t: 'Сладкие топпинги и фрукты', keys: ['icecream', 'blueberry', 'maple', 'caramel', 'pt_pineapple'] },
         { t: 'Соусы', keys: ['cheese_sauce', 'pt_sauce'] }
     ];
@@ -23130,6 +23137,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Картинки добавок — все 37 карточек в стиле сайта (пока только здесь, на сайте не включены)": ["Карцінкі дадаткаў — усе 37 картак у стылі сайта (пакуль толькі тут, на сайце не ўключаны)","Add-on pictures — all 37 cards in site style (preview only, not live on site yet)"],
         "Картой курьеру": ["Карткай кур’еру","Card to courier"],
         "Картой онлайн": ["Карткай анлайн","Card online"],
+        "Картофель фри": ["Бульба фры","French fries"],
+        "Картофельная соломка": ["Бульбяная саломка","Crispy potato sticks"],
         "Карты": ["Карты","Cards"],
         "Категории": ["Катэгорыі","Categories"],
         "Кв.": ["Кв.","Apt"],
@@ -23211,6 +23220,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Лежим|и едим.": ["Ляжым|і ямо.","Lie back|and eat."],
         "Лепеле": ["Лепелі","Lepel"],
         "Лепель": ["Лепель","Lepel"],
+        "Лепёшка / тортилья": ["Аладка / тарцілья","Flatbread / tortilla"],
         "Лида": ["Ліда","Lida"],
         "Лиде": ["Лідзе","Lida"],
         "Лиду": ["Ліду","Lida"],
@@ -23222,6 +23232,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Лук карамелизированный": ["Цыбуля карамелізаваная","Caramelized onion"],
         "Лук маринованный": ["Цыбуля марынаваная","Pickled onion"],
         "Лук фри": ["Цыбуля фры","Crispy fried onion"],
+        "Луковые кольца": ["Цыбульныя кольцы","Onion rings"],
         "Май": ["Травень","May"],
         "Май {0}": ["Травень {0}","May {0}"],
         "Максим Л.": ["Максім Л.","Maxim L."],
@@ -23321,6 +23332,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Наталья М.": ["Наталля М.","Natalia M."],
         "Начать новый заказ?": ["Пачаць новую замову?","Start a new order?"],
         "Начинка": ["Начынка","Toppings"],
+        "Начос": ["Начас","Nachos"],
         "Нашли вас": ["Знайшлі вас","Found you"],
         "Не доставляет": ["Не дастаўляе","Doesn't deliver"],
         "Не доставляет на {s}": ["Не дастаўляе на {s}","Doesn't deliver to {s}"],
@@ -23750,6 +23762,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Сладкие топпинги и фрукты": ["Салодкія топінгі і садавіна","Sweet toppings & fruit"],
         "Следить за заказом": ["Сачыць за замовай","Track order"],
         "Следующее фото": ["Наступнае фота","Next photo"],
+        "Сливочное масло": ["Сметанковае масла","Butter"],
         "Слоним": ["Слонім","Slonim"],
         "Слониме": ["Слоніме","Slonim"],
         "Служба поддержки": ["Служба падтрымкі","Customer support"],
@@ -23812,6 +23825,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Суп и горячее с {0} до {1}": ["Суп і гарачае з {0} да {1}","Soup and mains from {0} to {1}"],
         "Супы": ["Супы","Soups"],
         "Супы −{0}%": ["Супы −{0}%","Soups −{0}%"],
+        "Сухарики багетные": ["Сухарыкі багетныя","Baguette croutons"],
         "суши": ["сушы","sushi"],
         "Суши": ["Сушы","Sushi"],
         "Сыр «Дорблю»": ["Сыр «Дорблю»","Dorblu blue cheese"],
