@@ -6183,7 +6183,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function img(name) {
         if (!name) return '';
         if (isExtPic(name)) return name;
-        return IMG + name + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-v-') === 0 || name.indexOf('u/v-') === 0 ? '?v=3011v3' : name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : '');
+        return IMG + name + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-v-') === 0 || name.indexOf('u/v-') === 0 ? '?v=3011v4' : name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : '');
     }   // ?v — обложку или фото заменили под тем же именем: телефон не покажет прежнее из памяти
     function isRound(name) { return !!name && name.indexOf('p-') === 0; }
     function pizzaPic(pic, size) { return isRound(pic) && size && size !== 'M' ? pic + (size === 'S' ? '-s' : '-l') : pic; }
@@ -7092,7 +7092,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '30.11 · 23:38';
+    var BUILD = '30.11 · 23:52';
 
     /* ── состояние ── */
     var S = {
