@@ -7092,7 +7092,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '01.12 · 00:21';
+    var BUILD = '01.12 · 00:54';
 
     /* ── состояние ── */
     var S = {
@@ -21165,6 +21165,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             }).join('') + '</div></div>' +
             '<p class="dev__note">Картинки добавок по разделам (' + devTotalAddons + ' шт., пока только здесь — на сайте не включены)</p>' +
             devAddonsHtml() +
+            '<div class="sec"><div class="list"><div class="lrow lrow--set">' + ic('i-doc') + '<span>Правила генерации добавок</span><a class="btn2" href="ADDONS_GUIDE.md" download="ADDONS_GUIDE.md">Скачать</a>' +
+                '<small class="lrow__note">Файл ADDONS_GUIDE.md: единый стиль, промпты по разделам, вырезка и тени без ореолов, проверка дублей и QA</small></div></div></div>' +
             '<p class="endnote">сборка ' + BUILD + ' · ' + VERSIONS.filter(function (q) { return verOf(q.id) === q.v; }).map(function (q) { return q.name.toLowerCase() + ' ' + q.v; }).join(' · ') + '</p><div style="height:120px"></div></div>';
         var dev = document.getElementById('s-dev'), sc0 = dev.querySelector('.scroll'), y0 = sc0 ? sc0.scrollTop : 0;
         dev.innerHTML = h;
@@ -22882,8 +22884,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Мёд": ["Мёд","Honey"],
         "Оливковое масло": ["Аліўкавы алей","Olive oil"],
         "Острый соус": ["Востры соус","Hot sauce"],
+        "Правила генерации добавок": ["Правілы генерацыі дабавак","Add-on generation guide"],
         "Сгущённое молоко": ["Згушчанае малако","Condensed milk"],
         "Сиропы к напиткам": ["Сіропы да напояў","Drink syrups"],
+        "Скачать": ["Спампаваць","Download"],
         "Сладкий чили": ["Салодкі чылі","Sweet chili"],
         "Сметана": ["Смятана","Sour cream"],
         "Соевый соус": ["Соевы соус","Soy sauce"],
@@ -22907,6 +22911,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Топпинг «Вишня»": ["Топінг «Вішня»","Cherry topping"],
         "Топпинг «Клубника»": ["Топінг «Клубніцы»","Strawberry topping"],
         "Топпинг «Малина»": ["Топінг «Маліна»","Raspberry topping"],
+        "Файл ADDONS_GUIDE.md: единый стиль, промпты по разделам, вырезка и тени без ореолов, проверка дублей и QA": ["Файл ADDONS_GUIDE.md: адзіны стыль, промпты па раздзелах, выразка і цені без арэолаў, праверка дубляў і QA","ADDONS_GUIDE.md: visual style, prompts by section, halo-free cutouts & shadows, duplicate check, and QA"],
         "Фисташка": ["Фісташка","Pistachio"],
         "Хрен": ["Хрэн","Horseradish"],
         "Чесночный соус": ["Часночны соус","Garlic sauce"],
