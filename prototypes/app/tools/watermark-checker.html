@@ -218,20 +218,20 @@
       </div>
     </div>
 
-    <!-- 2. Проявка скрытой графической подписи в правом нижнем углу -->
+    <!-- 2. Проявка скрытой графической подписи в правом верхнем углу (Защита 2) -->
     <div class="panel" id="panelReveal">
-      <h2>Проявка скрытой графической подписи (правый нижний угол)</h2>
+      <h2>Проявка скрытой графической подписи — правый верхний угол (Защита 2)</h2>
       <p class="hint" style="margin-top:0;margin-bottom:12px">
-        Алгоритм выделяет цветовой канал <code>Cb − Cr</code> с вычитанием текстуры волокон дерева — скрытый логотип <code>clever.by</code> проявляется визуально без исходника (на фото, куда он был нанесён).
+        Алгоритм выделяет цветовой канал <code>Cb − Cr</code> с вычитанием текстуры фона в <b>правом верхнем углу</b> — даже если злоумышленник срезал видимый логотип снизу, скрытый логотип <code>clever.by</code> сверху проявляется без исходника.
       </p>
       <div class="grid2">
         <div class="canvas-box">
           <canvas id="revOrigCanvas" width="360" height="200"></canvas>
-          <div class="canvas-cap"><span>Обычный вид угла (1:1)</span><span>глазом не видно</span></div>
+          <div class="canvas-cap"><span>Обычный вид правого верхнего угла (1:1)</span><span>глазом не видно</span></div>
         </div>
         <div class="canvas-box">
           <canvas id="revOutCanvas" width="360" height="200"></canvas>
-          <div class="canvas-cap"><span>Проявленный канал (Cb − Cr)</span><span>усиленный контраст</span></div>
+          <div class="canvas-cap"><span>Проявленный канал (Cb − Cr)</span><span>Защита 2</span></div>
         </div>
       </div>
     </div>
@@ -252,7 +252,7 @@
           </div>
           <div class="canvas-box">
             <canvas id="diffCornerCanvas" width="360" height="220"></canvas>
-            <div class="canvas-cap"><span>Разница ×20 — правый нижний угол</span><span>скрытый логотип</span></div>
+            <div class="canvas-cap"><span>Разница ×20 — правый верхний угол</span><span>Защита 2</span></div>
           </div>
         </div>
         <p class="hint" id="diffNote"></p>
@@ -469,9 +469,10 @@
 
   function renderReveal(img) {
     const W = img.naturalWidth, H = img.naturalHeight;
-    const cw = Math.max(64, Math.round(W * 0.36));
-    const ch = Math.max(40, Math.round(H * 0.20));
-    const sx = W - cw, sy = H - ch;
+    const isWide = W > H * 1.25;
+    const cw = Math.max(64, Math.round(isWide ? H * 0.44 : W * 0.36));
+    const ch = Math.max(40, Math.round(isWide ? H * 0.24 : H * 0.20));
+    const sx = W - cw, sy = 0;
 
     const cOrig = document.getElementById("revOrigCanvas");
     cOrig.width = cw; cOrig.height = ch;
@@ -546,18 +547,21 @@
     const psnr = mse > 0 ? (10 * Math.log10(255 * 255 / mse)) : 99;
     document.getElementById("diffPsnr").textContent = `PSNR ${psnr.toFixed(1)} dB`;
 
-    // Zoomed bottom-right corner Diff x20 at native resolution
+    // Zoomed top-right corner Diff x20 at native resolution (Protection 2)
     const W = origImg.naturalWidth, H = origImg.naturalHeight;
-    const cw = Math.max(64, Math.round(W * 0.36)), ch = Math.max(40, Math.round(H * 0.22));
+    const isWide = W > H * 1.25;
+    const cw = Math.max(64, Math.round(isWide ? H * 0.44 : W * 0.36));
+    const ch = Math.max(40, Math.round(isWide ? H * 0.24 : H * 0.22));
     const t1 = document.createElement("canvas"); t1.width = cw; t1.height = ch;
     const tg1 = t1.getContext("2d", { willReadFrequently: true });
-    tg1.drawImage(origImg, W - cw, H - ch, cw, ch, 0, 0, cw, ch);
+    tg1.drawImage(origImg, W - cw, 0, cw, ch, 0, 0, cw, ch);
     const p1 = tg1.getImageData(0, 0, cw, ch).data;
 
     const t2 = document.createElement("canvas"); t2.width = cw; t2.height = ch;
     const tg2 = t2.getContext("2d", { willReadFrequently: true });
-    const sw = Math.round(suspectImg.naturalWidth * 0.36), sh = Math.round(suspectImg.naturalHeight * 0.22);
-    tg2.drawImage(suspectImg, suspectImg.naturalWidth - sw, suspectImg.naturalHeight - sh, sw, sh, 0, 0, cw, ch);
+    const sw = Math.round(isWide ? suspectImg.naturalHeight * 0.44 : suspectImg.naturalWidth * 0.36);
+    const sh = Math.round(isWide ? suspectImg.naturalHeight * 0.24 : suspectImg.naturalHeight * 0.22);
+    tg2.drawImage(suspectImg, suspectImg.naturalWidth - sw, 0, sw, sh, 0, 0, cw, ch);
     const p2 = tg2.getImageData(0, 0, cw, ch).data;
 
     const cCorn = document.getElementById("diffCornerCanvas");
@@ -574,7 +578,7 @@
 
     document.getElementById("diffOut").style.display = "block";
     document.getElementById("diffNote").textContent = psnr > 28
-      ? `Высокое совпадение кадров (PSNR ${psnr.toFixed(1)} dB): это один и тот же снимок. Яркая текстура — ровно внедрённый отпечаток водяного знака (и скрытый логотип в правом нижнем углу, если он был нанесён).`
+      ? `Высокое совпадение кадров (PSNR ${psnr.toFixed(1)} dB): это один и тот же снимок. Вверху справа чётко виден скрытый логотип clever.by (Защита 2), внизу справа — видимый логотип (Защита 1), по всей площади — отпечаток DCT (Защита 3).`
       : `PSNR ${psnr.toFixed(1)} dB: изображения заметно различаются (либо это другой снимок, либо сильная обрезка).`;
   }
 

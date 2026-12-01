@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
 """
-Invisible perceptual 2D-DCT frequency watermark for clever.by dish photos.
+3-Layer Protection Engine for clever.by Restaurant Photography.
 
 Dependencies: Python 3.10+ and Pillow only (zero numpy/opencv/scipy required).
-Embeds a 72-bit CRC-12 protected payload (up to 10 chars from lowercase
-alphanumeric/domain alphabet, e.g. 'clever.by') into low-mid frequency
-differential 8x8 DCT coefficients across a canonical 512x512 luminance grid
-with perceptual masking (gentler on smooth porcelain plates, stronger on
-textured wood/food).
 
-Survives WebP/JPEG recompression, downscaling to ~450-500 px, screenshots,
-and mild brightness/contrast adjustments while remaining visually invisible
-(PSNR ~41 dB, RMS ~2.2 / 255).
+Protection Layers:
+  Layer 1 (Visible baked mark — large modal dish image ONLY):
+    Monochrome clever.by logo baked directly into pixels at bottom-right corner
+    (height ~4.3%, inset ~4.3%, opacity 20%, zero shadow; auto-contrast #000 on
+    light/white backgrounds, #fff on dark backgrounds). Never placed on grid
+    thumbnails or restaurant covers.
+  Layer 2 (Hidden graphic mark — large modal dish image & covers):
+    Subtle chroma-only (Cb/Cr) clever.by logo embedded in the TOP-RIGHT corner
+    so even if an infringer crops out the bottom visible logo, the hidden
+    top-right mark remains intact and can be visually revealed (Cb - Cr / Diff x20).
+  Layer 3 (Invisible 2D-DCT frequency watermark — ALL images: modal, 640px grid, covers):
+    72-bit CRC-12 protected payload ('clever.by') spread across 4096 8x8 DCT
+    blocks on a canonical 512x512 luminance grid with perceptual masking
+    (PSNR ~41 dB, survives WebP/JPEG recompression, downscaling, screenshots).
 
 Usage:
-  python3 tools/watermark.py embed <in> <out> [--text clever.by] [--key SECRET]
+  python3 tools/watermark.py protect-dish <in> <out_full.webp> [--thumb <out-s.webp>] [--text clever.by] [--key SECRET]
+  python3 tools/watermark.py protect-cover <in> <out_cover.webp> [--text clever.by] [--key SECRET]
   python3 tools/watermark.py verify <image> [--key SECRET]
-  python3 tools/watermark.py batch <glob_or_dir> [--text clever.by] [--key SECRET]
 """
 
 import argparse
@@ -26,16 +32,18 @@ import math
 import os
 import sys
 import zlib
-from PIL import Image
+from PIL import Image, ImageFilter
 
 GRID = 512
 BLK = 8
 BPR = GRID // BLK  # 64
 N_BLKS = BPR * BPR  # 4096 blocks
 N_BITS = 72  # 10 chars * 6 bits + 12-bit CRC
+THUMB_SIZE = 640  # Ultra-Retina @3x for iPhone Pro Max 2-col grid
 DEFAULT_KEY = os.environ.get("CLEVER_WM_KEY", "clever-wm-v3")
 DEFAULT_TEXT = "clever.by"
 DEFAULT_STRENGTH = 13.0
+LOGO_MASK_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clever_logo_mask.png")
 
 ALPHA = "\0abcdefghijklmnopqrstuvwxyz0123456789.-_:/ "
 assert len(ALPHA) <= 64
@@ -54,6 +62,15 @@ def _make_basis(u1: int, v1: int, u2: int, v2: int) -> list[float]:
 
 BASIS = _make_basis(1, 2, 2, 1)
 _PERM_CACHE: dict[str, list[int]] = {}
+_LOGO_ALPHA: Image.Image | None = None
+
+
+def _get_logo_alpha() -> Image.Image:
+    global _LOGO_ALPHA
+    if _LOGO_ALPHA is None:
+        im = Image.open(LOGO_MASK_PATH).convert("RGBA")
+        _LOGO_ALPHA = im.split()[3]
+    return _LOGO_ALPHA
 
 
 def _block_perm(key: str) -> list[int]:
@@ -120,12 +137,96 @@ def _block_std(yp: list[int], bx: int, by: int) -> float:
     return math.sqrt(max(0.0, s2 / 64.0 - m * m))
 
 
+def apply_visible_logo(im: Image.Image, opacity: float = 0.20) -> Image.Image:
+    """Layer 1: Bake monochrome clever.by logo into bottom-right corner (20% opacity, no shadow)."""
+    rgb = im.convert("RGB")
+    W, H = rgb.size
+    alpha_src = _get_logo_alpha()
+    lh = max(16, round(H * 0.043))
+    lw = max(36, round(lh * alpha_src.width / alpha_src.height))
+    margin_r = round(W * 0.043)
+    margin_b = round(H * 0.043)
+    x0 = max(0, W - lw - margin_r)
+    y0 = max(0, H - lh - margin_b)
+
+    # Auto-contrast by sampling real luminance of logo footprint
+    roi = rgb.crop((x0, y0, x0 + lw, y0 + lh)).convert("L")
+    roi_px = _pixels(roi)
+    avg_luma = sum(roi_px) / max(1, len(roi_px))
+    color = (0, 0, 0) if avg_luma > 155 else (255, 255, 255)
+
+    logo_a = alpha_src.resize((lw, lh), Image.LANCZOS)
+    scaled_a = logo_a.point(lambda a: round(a * opacity))
+    overlay = Image.new("RGBA", (lw, lh), color + (0,))
+    overlay.putalpha(scaled_a)
+
+    out = rgb.convert("RGBA")
+    out.alpha_composite(overlay, (x0, y0))
+    return out.convert("RGB")
+
+
+def apply_hidden_logo(im: Image.Image) -> Image.Image:
+    """Layer 2: Bake hidden chroma-only clever.by logo into TOP-RIGHT corner."""
+    rgb = im.convert("RGB")
+    W, H = rgb.size
+    alpha_src = _get_logo_alpha()
+
+    # For wide covers keep logo compact relative to height; for square dishes ~28% of width
+    if W > H * 1.25:
+        lh = max(44, round(H * 0.14))
+        lw = round(lh * alpha_src.width / alpha_src.height)
+    else:
+        lw = max(80, round(W * 0.28))
+        lh = round(lw * alpha_src.height / alpha_src.width)
+
+    margin_r = round(W * 0.04)
+    margin_t = round(H * 0.04)
+    x0 = max(0, W - lw - margin_r)
+    y0 = max(0, margin_t)
+
+    blur_r = max(0.5, lw / 420.0)
+    logo_a = alpha_src.resize((lw, lh), Image.LANCZOS).filter(ImageFilter.GaussianBlur(blur_r))
+
+    roi_luma = _pixels(rgb.crop((x0, y0, x0 + lw, y0 + lh)).convert("L"))
+    avg_luma = sum(roi_luma) / max(1, len(roi_luma))
+
+    la = logo_a.load()
+    if avg_luma > 225:
+        # Near-white studio background: avoid channel clipping at 255 by gently tinting R/G down (imperceptible cool micro-shift)
+        out = rgb.copy()
+        px = out.load()
+        for dy in range(lh):
+            for dx in range(lw):
+                a = la[dx, dy] / 255.0
+                if a > 0.01:
+                    r, g, b = px[x0 + dx, y0 + dy]
+                    px[x0 + dx, y0 + dy] = (
+                        max(0, round(r - 4.2 * a)),
+                        max(0, round(g - 1.2 * a)),
+                        b,
+                    )
+        return out
+
+    # Normal / dark background: pure Cb/Cr shift (+4.8 / -4.8, zero Y shift)
+    ycbcr = rgb.convert("YCbCr")
+    y, cb, cr = ycbcr.split()
+    cbp, crp = cb.load(), cr.load()
+    for dy in range(lh):
+        for dx in range(lw):
+            a = la[dx, dy] / 255.0
+            if a > 0.01:
+                cbp[x0 + dx, y0 + dy] = max(0, min(255, round(cbp[x0 + dx, y0 + dy] + 4.8 * a)))
+                crp[x0 + dx, y0 + dy] = max(0, min(255, round(crp[x0 + dx, y0 + dy] - 4.8 * a)))
+    return Image.merge("YCbCr", (y, cb, cr)).convert("RGB")
+
+
 def embed_image(
     im: Image.Image,
     text: str = DEFAULT_TEXT,
     key: str = DEFAULT_KEY,
     strength: float = DEFAULT_STRENGTH,
 ) -> Image.Image:
+    """Layer 3: Embed invisible 2D-DCT frequency watermark with CRC-12."""
     ycbcr = im.convert("YCbCr")
     W, H = ycbcr.size
     y_orig, cb_orig, cr_orig = ycbcr.split()
@@ -193,7 +294,6 @@ def verify_image(im: Image.Image, key: str = DEFAULT_KEY) -> tuple[str, bool, fl
     text, crc_ok = _bits_to_payload(bits)
     signal = sum(abs(v) / c for v, c in zip(votes, counts)) / N_BITS
 
-    # Soft-decision 1-bit recovery if strong signal but 1 marginal bit flipped
     if not crc_ok and signal >= 2.2:
         order = sorted(range(N_BITS), key=lambda i: abs(votes[i]))
         for idx in order[:8]:
@@ -216,71 +316,96 @@ def save_image(im: Image.Image, path: str, quality: int = 88) -> None:
         im.save(path)
 
 
+def protect_dish(
+    src_im: Image.Image,
+    out_full_path: str,
+    out_thumb_path: str | None = None,
+    text: str = DEFAULT_TEXT,
+    key: str = DEFAULT_KEY,
+    quality_full: int = 88,
+    quality_thumb: int = 86,
+) -> tuple[float, float]:
+    """Apply Layers 1+2+3 to full modal dish image and Layer 3 to clean 640x640 grid thumb."""
+    clean = src_im.convert("RGB")
+
+    # 1. Full modal image: Layer 1 (bottom-right visible 20%) + Layer 2 (top-right hidden) + Layer 3 (DCT)
+    full = apply_visible_logo(clean, opacity=0.20)
+    full = apply_hidden_logo(full)
+    full = embed_image(full, text=text, key=key)
+    save_image(full, out_full_path, quality=quality_full)
+    t_f, ok_f, sig_f = verify_image(Image.open(out_full_path), key=key)
+    if not (ok_f and t_f == text.strip().lower()):
+        raise RuntimeError(f"Full image DCT verify failed for {out_full_path}: {t_f!r} CRC={ok_f}")
+
+    # 2. Clean ultra-Retina 640x640 grid thumbnail (NO visible logo, WITH Layer 3 DCT)
+    sig_t = 0.0
+    if out_thumb_path:
+        thumb = clean.resize((THUMB_SIZE, THUMB_SIZE), Image.LANCZOS) if clean.size[0] > THUMB_SIZE else clean.copy()
+        thumb = embed_image(thumb, text=text, key=key)
+        save_image(thumb, out_thumb_path, quality=quality_thumb)
+        t_t, ok_t, sig_t = verify_image(Image.open(out_thumb_path), key=key)
+        if not (ok_t and t_t == text.strip().lower()):
+            raise RuntimeError(f"Thumb DCT verify failed for {out_thumb_path}: {t_t!r} CRC={ok_t}")
+
+    return sig_f, sig_t
+
+
+def protect_cover(
+    src_im: Image.Image,
+    out_cover_path: str,
+    text: str = DEFAULT_TEXT,
+    key: str = DEFAULT_KEY,
+    quality: int = 88,
+) -> float:
+    """Apply Layers 2+3 ONLY to restaurant cover (NO visible logo!)."""
+    clean = src_im.convert("RGB")
+    cov = apply_hidden_logo(clean)
+    cov = embed_image(cov, text=text, key=key)
+    save_image(cov, out_cover_path, quality=quality)
+    t_c, ok_c, sig_c = verify_image(Image.open(out_cover_path), key=key)
+    if not (ok_c and t_c == text.strip().lower()):
+        raise RuntimeError(f"Cover DCT verify failed for {out_cover_path}: {t_c!r} CRC={ok_c}")
+    return sig_c
+
+
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Invisible 2D-DCT watermark tool for clever.by")
+    ap = argparse.ArgumentParser(description="3-layer photo protection tool for clever.by")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_emb = sub.add_parser("embed", help="Embed invisible watermark into an image")
-    p_emb.add_argument("input")
-    p_emb.add_argument("output")
-    p_emb.add_argument("--text", default=DEFAULT_TEXT)
-    p_emb.add_argument("--key", default=DEFAULT_KEY)
-    p_emb.add_argument("--strength", type=float, default=DEFAULT_STRENGTH)
-    p_emb.add_argument("--quality", type=int, default=88)
+    p_d = sub.add_parser("protect-dish", help="Apply Layers 1+2+3 to dish modal + Layer 3 to 640px thumb")
+    p_d.add_argument("input")
+    p_d.add_argument("output_full")
+    p_d.add_argument("--thumb", default=None)
+    p_d.add_argument("--text", default=DEFAULT_TEXT)
+    p_d.add_argument("--key", default=DEFAULT_KEY)
 
-    p_ver = sub.add_parser("verify", help="Extract & verify invisible watermark")
+    p_c = sub.add_parser("protect-cover", help="Apply Layers 2+3 ONLY to restaurant cover (no visible logo)")
+    p_c.add_argument("input")
+    p_c.add_argument("output")
+    p_c.add_argument("--text", default=DEFAULT_TEXT)
+    p_c.add_argument("--key", default=DEFAULT_KEY)
+
+    p_ver = sub.add_parser("verify", help="Verify Layer 3 invisible DCT watermark")
     p_ver.add_argument("images", nargs="+")
     p_ver.add_argument("--key", default=DEFAULT_KEY)
 
-    p_bat = sub.add_parser("batch", help="Embed in-place across matching files")
-    p_bat.add_argument("patterns", nargs="+")
-    p_bat.add_argument("--text", default=DEFAULT_TEXT)
-    p_bat.add_argument("--key", default=DEFAULT_KEY)
-    p_bat.add_argument("--strength", type=float, default=DEFAULT_STRENGTH)
-    p_bat.add_argument("--quality", type=int, default=88)
-
     args = ap.parse_args()
-    if args.cmd == "embed":
-        out = embed_image(Image.open(args.input), args.text, args.key, args.strength)
-        save_image(out, args.output, args.quality)
-        t, ok, sig = verify_image(Image.open(args.output), args.key)
-        print(f"OK {args.output} -> text={t!r} CRC={ok} sig={sig:.2f}")
-        return 0 if ok else 1
-
+    if args.cmd == "protect-dish":
+        sf, st = protect_dish(Image.open(args.input), args.output_full, args.thumb, args.text, args.key)
+        print(f"OK dish {args.output_full} (sig={sf:.2f}) thumb={args.thumb} (sig={st:.2f})")
+        return 0
+    if args.cmd == "protect-cover":
+        sc = protect_cover(Image.open(args.input), args.output, args.text, args.key)
+        print(f"OK cover {args.output} (sig={sc:.2f})")
+        return 0
     if args.cmd == "verify":
         rc = 0
         for p in args.images:
             t, ok, sig = verify_image(Image.open(p), args.key)
-            status = "MATCH" if ok else "NONE "
-            print(f"[{status}] {os.path.basename(p):36s} text={t!r:14s} sig={sig:.2f}")
+            print(f"[{'MATCH' if ok else 'NONE '}] {os.path.basename(p):38s} text={t!r:14s} sig={sig:.2f}")
             if not ok:
                 rc = 1
         return rc
-
-    if args.cmd == "batch":
-        files: list[str] = []
-        for pat in args.patterns:
-            files.extend(sorted(glob.glob(pat)))
-        if not files:
-            print("No files matched", file=sys.stderr)
-            return 1
-        ok_cnt = 0
-        for f in files:
-            im = Image.open(f)
-            # Skip already-watermarked files with matching payload
-            t0, ok0, _ = verify_image(im, args.key)
-            if ok0 and t0 == args.text.strip().lower():
-                ok_cnt += 1
-                continue
-            out = embed_image(im, args.text, args.key, args.strength)
-            save_image(out, f, args.quality)
-            t, ok, sig = verify_image(Image.open(f), args.key)
-            if ok and t == args.text.strip().lower():
-                ok_cnt += 1
-            else:
-                print(f"FAIL {f}: text={t!r} CRC={ok} sig={sig:.2f}", file=sys.stderr)
-        print(f"Watermarked & verified: {ok_cnt}/{len(files)}")
-        return 0 if ok_cnt == len(files) else 1
     return 0
 
 
