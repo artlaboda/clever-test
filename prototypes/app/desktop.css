@@ -1496,6 +1496,7 @@ html.desk :is(#sheet, #sheetUnder).is-dish .ddish-pnav:active { transform: trans
 html.desk :is(#sheet, #sheetUnder).is-dish .ddish-pnav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 html.desk :is(#sheet, #sheetUnder).is-dish .dish__stage .item__tags { top: 24px; left: 24px; right: 24px; gap: 7px; }
 html.desk :is(#sheet, #sheetUnder).is-dish .dish__rb--pic { left: 24px; bottom: 24px; top: auto; }
+html.desk :is(#sheet, #sheetUnder).is-dish .dish__wm { right: 24px; bottom: 24px; height: 24px; }
 /* правая колонка: контент + футер внизу (при богатом списке добавок прокручивается только тело, фото и футер закреплены) */
 html.desk :is(#sheet, #sheetUnder).is-dish { --dish-in: 15px; }
 html.desk :is(#sheet, #sheetUnder).is-dish .ddish-side {

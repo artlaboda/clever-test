@@ -2487,6 +2487,13 @@ html.kb-on .sheet.has-map > .sheet__foot { padding-bottom: 12px; }
 .dish__rb .rbadge__n { margin-left: -13px; padding: 0 10px 0 21px; border-radius: 0 13px 13px 0; }
 .dish__rb svg { width: 11px; height: 11px; }
 .dish__rb--pic { position: absolute; left: 20px; bottom: 21px; z-index: 2; }   /* как метки сверху: 20 слева, 21 от края */
+.dish__wm { position: absolute; right: 20px; bottom: 21px; z-index: 2; height: 26px; display: flex; align-items: center; color: #fff; opacity: .2; pointer-events: none; user-select: none; }
+.dish__wm svg { display: block; height: 100%; width: auto; }
+.dish__wm.is-dark { color: #000; }
+.dish__stage.is-round .dish__wm { color: #000; }
+[data-theme="dark"] .dish__stage.is-round .dish__wm { color: #fff; }
+.dish__stage:has(> .dcar__cart) .dish__wm { display: none; }
+html.desk :is(#sheet, #sheetUnder).is-dish .dish__wm { right: 24px; bottom: 24px; height: 24px; }
 .dish__rate { display: flex; margin: 0 0 6px; }
 .app:not([data-drate="photo"]) .dish__rb--pic, .app:not([data-drate="top"]) .dish__rate { display: none; }
 .app:not([data-drate="old"]) .dish__line .drate + .dish__meta::before { content: none; }
@@ -6183,7 +6190,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function img(name) {
         if (!name) return '';
         if (isExtPic(name)) return name;
-        return IMG + name + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-v-') === 0 || name.indexOf('u/v-') === 0 ? '?v=3011v9' : name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : '');
+        return IMG + name + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-v-') === 0 || name.indexOf('u/v-') === 0 ? '?v=3011v10' : name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : '');
     }   // ?v — обложку или фото заменили под тем же именем: телефон не покажет прежнее из памяти
     function isRound(name) { return !!name && name.indexOf('p-') === 0; }
     function pizzaPic(pic, size) { return isRound(pic) && size && size !== 'M' ? pic + (size === 'S' ? '-s' : '-l') : pic; }
@@ -7092,7 +7099,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '01.12 · 20:14';
+    var BUILD = '01.12 · 22:48';
 
     /* ── состояние ── */
     var S = {
@@ -12569,12 +12576,40 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         sh.addEventListener('touchend', end);
         sh.addEventListener('touchcancel', end);
     })();
+    function dishWm(d, restId) {
+        if (!d || !d.pic || typeof Splash === 'undefined' || !Splash.logoMark) return '';
+        var cutout = isExtPic(d.pic) && /\.png(?:$|\?)/i.test(d.pic) && d.pic.indexOf('whitepadding') === -1;
+        var dark = isRound(d.pic) || cutout || /^(?:v_dominos_pizza|v_dodo_pizza|v_kfc|v_burger_king|v_mak_by)$/.test(restId || '');
+        return '<span class="dish__wm' + (dark ? ' is-dark' : '') + '" aria-hidden="true"><svg viewBox="0 0 198.7 80">' + Splash.logoMark(99.35, 40, 198.7, 'currentColor') + '</svg></span>';
+    }
+    function syncDishWm(root) {
+        $$('.dish__stage', root || document.getElementById('sheet')).forEach(function (st) {
+            var wm = st.querySelector('.dish__wm');
+            if (!wm || st.classList.contains('is-round')) return;
+            var im = st.querySelector('img:not(.dpz__img)');
+            if (!im || !im.src || (im.src.indexOf('http') === 0 && im.src.indexOf(location.origin) !== 0)) return;
+            var probe = function () {
+                if (!im.naturalWidth || !im.naturalHeight) return;
+                try {
+                    var c = document.createElement('canvas'); c.width = 16; c.height = 16;
+                    var g = c.getContext('2d'), nw = im.naturalWidth, nh = im.naturalHeight;
+                    var sw = Math.max(1, Math.round(nw * .24)), sh = Math.max(1, Math.round(nh * .16));
+                    g.drawImage(im, nw - sw, nh - sh, sw, sh, 0, 0, 16, 16);
+                    var dt = g.getImageData(0, 0, 16, 16).data, sum = 0;
+                    for (var i = 0; i < dt.length; i += 4) sum += dt[i] * .299 + dt[i + 1] * .587 + dt[i + 2] * .114;
+                    wm.classList.toggle('is-dark', sum / 256 > 160);
+                } catch (e) {}
+            };
+            if (im.complete && im.naturalWidth) probe();
+            else im.addEventListener('load', probe, { once: true });
+        });
+    }
     function dishSheet(o) {
         var d = DISHES[o.id], ed = o.edit ? S.cart.filter(function (x) { return x.key === o.edit && !x.removed; })[0] : null;   // правка строки корзины (17.11): её размер, борт, добавки, исключения, количество
         var initSz = d.pizza ? (ed && ed.size || 'M') : (d.sizes && d.sizes.length ? (ed && ed.size || d.sizes[0][0]) : null);
         dishState = { id: o.id, rest: o.rest, size: initSz, base: d.pizza ? (ed && ed.base || 'classic') : null, addons: ed && ed.addons ? ed.addons.slice() : [], excludes: ed && ed.excludes ? ed.excludes.slice() : [], qty: ed ? ed.qty : 1, edit: ed ? ed.key : null };
         var h = '<button type="button" class="ibtn sheet__close" data-act="close-sheet" aria-label="Закрыть">' + ic('i-close') + '</button>' +
-            '<div class="scroll"><div class="dish__stage' + (isRound(d.pic) ? ' is-round' : '') + '">' + dishStage(o.id, dishState.size) + itemTags(d) + rateBadge(d, o.id, o.rest, 'dish__rb dish__rb--pic', 'dish', true) + '</div>' +
+            '<div class="scroll"><div class="dish__stage' + (isRound(d.pic) ? ' is-round' : '') + '">' + dishStage(o.id, dishState.size) + itemTags(d) + rateBadge(d, o.id, o.rest, 'dish__rb dish__rb--pic', 'dish', true) + dishWm(d, o.rest) + '</div>' +
             '<div class="dish__body"><div>' + (d.rating ? '<span class="dish__rate">' + rateBadge(d, o.id, o.rest, 'dish__rb', 'dish', true) + '</span>' : '') + '<h2 class="dish__name">' + esc(d.name) + '</h2><div class="dish__line">' +
                 dishRate(d, true) + '<span class="dish__meta num" id="dishMeta"></span></div></div>' +
             (d.desc ? '<p class="dish__desc">' + esc(d.desc) + '</p>' : '');
@@ -12680,6 +12715,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         }
         if (!(deskOn() && Desk && Desk.syncDish)) document.getElementById('dishMeta').textContent = meta;
         if (deskOn() && Desk && Desk.syncDish) Desk.syncDish();
+        syncDishWm();
     }
 
     function mapSVG(opts) {
