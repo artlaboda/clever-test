@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Проверка водяного знака — clever.by</title>
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --card: #ffffff;
+    --ink: #1a1614;
+    --muted: #6f6861;
+    --line: rgba(26, 22, 20, .10);
+    --ok: #2e8b3d;
+    --ok-bg: #ecf7ee;
+    --bad: #c93b3b;
+    --bad-bg: #fdf0f0;
+    --accent: #1a1614;
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 28px 16px 48px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 18px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+  .pill { font-size: 12px; font-weight: 600; color: var(--muted); background: rgba(26,22,20,.06); padding: 5px 10px; border-radius: 999px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 8px 28px -18px rgba(26,22,20,.18);
+  }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  label.lbl { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .key-wrap { display: flex; gap: 8px; width: 100%; }
+  input[type="password"], input[type="text"] {
+    flex: 1;
+    min-width: 180px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font: 600 15px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    outline: none;
+  }
+  input:focus { border-color: var(--ink); background: #fff; }
+  button.btn {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font: 600 14px/1 inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.btn:hover { background: var(--bg); }
+  button.btn--dark { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.btn--dark:hover { opacity: .9; background: var(--accent); }
+  .hint { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+
+  .drop {
+    display: block;
+    border: 2px dashed rgba(26,22,20,.18);
+    border-radius: 16px;
+    padding: 34px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+    background: var(--bg);
+  }
+  .drop.is-over { border-color: var(--ink); background: #efeae1; }
+  .drop b { display: block; font-size: 16px; margin-bottom: 6px; }
+  .drop span { font-size: 13.5px; color: var(--muted); }
+  .drop input { display: none; }
+
+  .res { display: none; margin-top: 16px; border-radius: 16px; padding: 16px; border: 1px solid transparent; }
+  .res.is-ok { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; background: var(--ok-bg); border-color: rgba(46,139,61,.22); }
+  .res.is-bad { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; background: var(--bad-bg); border-color: rgba(201,59,59,.2); }
+  @media (max-width: 520px) {
+    .res.is-ok, .res.is-bad { grid-template-columns: 1fr; }
+  }
+  .thumb {
+    width: 112px; height: 112px; border-radius: 12px; object-fit: cover;
+    background: rgba(0,0,0,.06); border: 1px solid var(--line);
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+  }
+  .is-ok .badge { background: var(--ok); color: #fff; }
+  .is-bad .badge { background: var(--bad); color: #fff; }
+  .payload { font: 800 22px/1.15 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0 0 6px; }
+  .meta { font-size: 13px; color: var(--muted); margin: 0; }
+  .steps { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); display: grid; gap: 6px; }
+  .steps b { color: var(--ink); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: rgba(26,22,20,.06); padding: 2px 6px; border-radius: 6px; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Детектор водяного знака</h1>
+    <span class="pill">100% офлайн · в браузере</span>
+  </header>
+
+  <section class="card">
+    <label class="lbl" for="keyInput">Секретный ключ декодирования</label>
+    <div class="key-wrap">
+      <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Введите секретный ключ">
+      <button type="button" class="btn" id="toggleKey">Показать</button>
+      <button type="button" class="btn btn--dark" id="recheckBtn" style="display:none">Проверить снова</button>
+    </div>
+    <p class="hint">Ключ сохраняется только локально в вашем браузере и никуда не отправляется.</p>
+  </section>
+
+  <section class="card">
+    <label class="drop" id="dropZone">
+      <input id="fileInput" type="file" accept="image/*">
+      <b>Перетащите картинку сюда или нажмите, чтобы выбрать файл</b>
+      <span>Поддерживаются WebP, JPG, PNG · также можно просто вставить скриншот через <code>Cmd+V</code> / <code>Ctrl+V</code></span>
+    </label>
+
+    <div class="res" id="resBox" aria-live="polite">
+      <img class="thumb" id="thumbImg" alt="">
+      <div>
+        <div class="badge" id="resBadge"></div>
+        <p class="payload" id="resPayload"></p>
+        <p class="meta" id="resMeta"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <label class="lbl">Как пользоваться</label>
+    <ol class="steps">
+      <li>Сохраните эту страницу на свой компьютер (<code>Cmd+S</code> / <code>Ctrl+S</code> → «Веб-страница, только HTML») — она работает без интернета и без серверов.</li>
+      <li>Введите ваш <b>секретный ключ</b> в поле выше (его знаете только вы).</li>
+      <li>Скачайте подозрительное фото с сайта конкурента или сделайте скриншот самой картинки (без лишних рамок вокруг!) и перетащите сюда либо нажмите <b>Cmd+V / Ctrl+V</b>.</li>
+      <li>Если на фото вшит ваш знак, появится зелёная плашка <b>«Подпись подтверждена»</b>, извлечённый текст (<code>clever.by</code>), проверка <code>CRC = OK</code> и сила сигнала (нормально <code>&gt; 3,0</code>).</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(() => {
+  const GRID = 512, BLK = 8, BPR = 64, N_BLKS = 4096, N_BITS = 72;
+  const ALPHA = "\0abcdefghijklmnopqrstuvwxyz0123456789.-_:/ ";
+
+  // Exact same orthogonal low-mid differential 8x8 DCT basis (1,2)-(2,1) as tools/watermark.py
+  const BASIS = (() => {
+    const c = (u, x) => (u === 0 ? Math.sqrt(1 / 8) : Math.sqrt(2 / 8)) * Math.cos((2 * x + 1) * u * Math.PI / 16);
+    const raw = [];
+    for (let y = 0; y < BLK; y++) {
+      for (let x = 0; x < BLK; x++) {
+        raw.push(c(1, x) * c(2, y) - c(2, x) * c(1, y));
+      }
+    }
+    const norm = Math.sqrt(raw.reduce((s, v) => s + v * v, 0));
+    return Float64Array.from(raw.map(v => v / norm));
+  })();
+
+  // Standard IEEE 802.3 CRC-32 matching Python zlib.crc32
+  const CRC_TBL = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TBL[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  // Pure-JS SHA-256 fallback (works even on file:// where crypto.subtle may be restricted in some browsers!)
+  function sha256Bytes(str) {
+    const data = new TextEncoder().encode(str);
+    const K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+    let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+    const l = data.length, bitLen = l * 8;
+    const padLen = ((l + 9 + 63) & ~63);
+    const buf = new Uint8Array(padLen);
+    buf.set(data);
+    buf[l] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+    dv.setUint32(padLen - 4, bitLen >>> 0, false);
+    const w = new Uint32Array(64);
+    for (let off = 0; off < padLen; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+      for (let i = 16; i < 64; i++) {
+        const s0 = ((w[i-15]>>>7)|(w[i-15]<<25)) ^ ((w[i-15]>>>18)|(w[i-15]<<14)) ^ (w[i-15]>>>3);
+        const s1 = ((w[i-2]>>>17)|(w[i-2]<<15)) ^ ((w[i-2]>>>19)|(w[i-2]<<13)) ^ (w[i-2]>>>10);
+        w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+      }
+      let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+        const ch = (e & f) ^ ((~e) & g);
+        const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+        const S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+      }
+      h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+      h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+    }
+    const out = new Uint8Array(8);
+    const odv = new DataView(out.buffer);
+    odv.setUint32(0, h0, false);
+    odv.setUint32(4, h1, false);
+    return out;
+  }
+
+  const permCache = new Map();
+  function blockPerm(key) {
+    if (permCache.has(key)) return permCache.get(key);
+    const items = new Array(N_BLKS);
+    for (let i = 0; i < N_BLKS; i++) {
+      const b = sha256Bytes(key + ":" + i);
+      const hi = ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0;
+      const lo = ((b[4] << 24) | (b[5] << 16) | (b[6] << 8) | b[7]) >>> 0;
+      items[i] = { hi, lo, idx: i };
+    }
+    items.sort((a, b) => (a.hi !== b.hi ? a.hi - b.hi : a.lo - b.lo));
+    const perm = Int32Array.from(items.map(o => o.idx));
+    permCache.set(key, perm);
+    return perm;
+  }
+
+  function bitsToPayload(bits) {
+    const vals = new Uint8Array(10);
+    for (let i = 0; i < 10; i++) {
+      let v = 0;
+      for (let b = 0; b < 6; b++) v = (v << 1) | bits[i * 6 + b];
+      vals[i] = v;
+    }
+    let crcGot = 0;
+    for (let b = 0; b < 12; b++) crcGot = (crcGot << 1) | bits[60 + b];
+    const crcExp = crc32(vals) & 0xfff;
+    let txt = "";
+    for (let i = 0; i < 10; i++) {
+      const v = vals[i];
+      txt += v < ALPHA.length ? ALPHA[v] : "?";
+    }
+    txt = txt.replace(/\0+$/g, "");
+    return { text: txt, ok: crcGot === crcExp };
+  }
+
+  function verifyImageElement(img, key) {
+    const canvas = document.createElement("canvas");
+    canvas.width = GRID;
+    canvas.height = GRID;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, GRID, GRID);
+    const rgba = ctx.getImageData(0, 0, GRID, GRID).data;
+    const yg = new Float64Array(GRID * GRID);
+    for (let i = 0, p = 0; i < yg.length; i++, p += 4) {
+      yg[i] = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
+    }
+
+    const perm = blockPerm(key);
+    const votes = new Float64Array(N_BITS);
+    const counts = new Int32Array(N_BITS);
+    for (let k = 0; k < N_BLKS; k++) {
+      const blkIdx = perm[k];
+      const by = Math.floor(blkIdx / BPR) * BLK;
+      const bx = (blkIdx % BPR) * BLK;
+      let proj = 0, bi = 0;
+      for (let dy = 0; dy < BLK; dy++) {
+        const off = (by + dy) * GRID + bx;
+        for (let dx = 0; dx < BLK; dx++) {
+          proj += yg[off + dx] * BASIS[bi++];
+        }
+      }
+      const clamped = Math.max(-16, Math.min(16, proj));
+      const bIdx = k % N_BITS;
+      votes[bIdx] += clamped;
+      counts[bIdx] += 1;
+    }
+
+    const bits = new Array(N_BITS);
+    let sigSum = 0;
+    for (let i = 0; i < N_BITS; i++) {
+      bits[i] = votes[i] >= 0 ? 1 : 0;
+      sigSum += Math.abs(votes[i]) / counts[i];
+    }
+    const signal = sigSum / N_BITS;
+    let res = bitsToPayload(bits);
+
+    if (!res.ok && signal >= 2.2) {
+      const order = Array.from({ length: N_BITS }, (_, i) => i)
+        .sort((a, b) => Math.abs(votes[a]) - Math.abs(votes[b]));
+      for (let j = 0; j < 8; j++) {
+        const cand = bits.slice();
+        cand[order[j]] ^= 1;
+        const r2 = bitsToPayload(cand);
+        if (r2.ok) { res = r2; break; }
+      }
+    }
+    return { text: res.text, ok: res.ok, signal, w: img.naturalWidth, h: img.naturalHeight };
+  }
+
+  // UI wiring
+  const keyInput = document.getElementById("keyInput");
+  const toggleKey = document.getElementById("toggleKey");
+  const recheckBtn = document.getElementById("recheckBtn");
+  const dropZone = document.getElementById("dropZone");
+  const fileInput = document.getElementById("fileInput");
+  const resBox = document.getElementById("resBox");
+  const thumbImg = document.getElementById("thumbImg");
+  const resBadge = document.getElementById("resBadge");
+  const resPayload = document.getElementById("resPayload");
+  const resMeta = document.getElementById("resMeta");
+
+  const savedKey = (() => { try { return localStorage.getItem("clever-wm-key"); } catch { return null; } })();
+  keyInput.value = savedKey || "";
+  keyInput.addEventListener("input", () => {
+    try { localStorage.setItem("clever-wm-key", keyInput.value); } catch {}
+  });
+  toggleKey.addEventListener("click", () => {
+    const show = keyInput.type === "password";
+    keyInput.type = show ? "text" : "password";
+    toggleKey.textContent = show ? "Скрыть" : "Показать";
+  });
+
+  let lastImg = null, lastName = "";
+  function runCheck(img, name) {
+    lastImg = img; lastName = name;
+    recheckBtn.style.display = "";
+    const key = keyInput.value.trim();
+    if (!key) { alert("Введите секретный ключ"); return; }
+    const t0 = performance.now();
+    const r = verifyImageElement(img, key);
+    const ms = Math.round(performance.now() - t0);
+    thumbImg.src = img.src;
+    resBox.className = "res " + (r.ok ? "is-ok" : "is-bad");
+    resBadge.textContent = r.ok ? "Подпись подтверждена · CRC OK" : "Подпись не найдена";
+    resPayload.textContent = r.ok ? r.text : "Чужое фото или неверный ключ";
+    resMeta.textContent = `${name || "Изображение"} · ${r.w}×${r.h} px · сигнал ${r.signal.toFixed(2)} · проверка за ${ms} мс`;
+  }
+
+  recheckBtn.addEventListener("click", () => { if (lastImg) runCheck(lastImg, lastName); });
+
+  function handleFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => runCheck(img, file.name || "Из буфера обмена");
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  fileInput.addEventListener("change", () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+  dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("is-over"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("is-over"));
+  dropZone.addEventListener("drop", e => {
+    e.preventDefault(); dropZone.classList.remove("is-over");
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  window.addEventListener("paste", e => {
+    const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+    if (item) handleFile(item.getAsFile());
+  });
+})();
+</script>
+</body>
+</html>
