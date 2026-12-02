@@ -723,14 +723,15 @@ a.btn2 { display: inline-flex; align-items: center; text-decoration: none; }   /
 .promo--7 { --pc: #8fe0cc; --pi: #073b31; --pd: #d9fff4; }       /* Let it be — мята */
 .promo--8 { --pc: #8f1d2e; --pi: #fff2e4; --pd: #fff2e4; }       /* Дом папочки — бордо */
 .promo--9 { --pc: #ffc4d4; --pi: #5c1030; --pd: #ffe6ed; }       /* Флора — нежно-розовый */
-:is(.promo--4, .promo--5, .promo--6, .promo--7, .promo--8, .promo--9) { --promo-bg: var(--pc); --promo-ink: var(--pi); }
-.app[data-skin="premium"] :is(.promo--4, .promo--5, .promo--6, .promo--7, .promo--8, .promo--9) { --promo-bg: color-mix(in srgb, var(--pc) 80%, #5a4d44); }
+.promo--10 { --pc: #6d28d9; --pi: #ffffff; --pd: #ffffff; }      /* Витебск #10 — глубокий фиолетовый */
+:is(.promo--4, .promo--5, .promo--6, .promo--7, .promo--8, .promo--9, .promo--10) { --promo-bg: var(--pc); --promo-ink: var(--pi); }
+.app[data-skin="premium"] :is(.promo--4, .promo--5, .promo--6, .promo--7, .promo--8, .promo--9, .promo--10) { --promo-bg: color-mix(in srgb, var(--pc) 80%, #5a4d44); }
 :is(.promo--7, .promo--9) .promo__tag { background: rgba(0, 0, 0, .08); }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) :is(.promo--4, .promo--5, .promo--6, .promo--7, .promo--8, .promo--9) { --promo-bg: color-mix(in srgb, var(--pc) 58%, #000); --promo-ink: var(--pd); }
+    :root:not([data-theme="light"]) :is(.promo--4, .promo--5, .promo--6, .promo--7, .promo--8, .promo--9, .promo--10) { --promo-bg: color-mix(in srgb, var(--pc) 58%, #000); --promo-ink: var(--pd); }
     :root:not([data-theme="light"]) :is(.promo--7, .promo--9) .promo__tag { background: rgba(255, 255, 255, .16); }
 }
-:root[data-theme="dark"] :is(.promo--4, .promo--5, .promo--6, .promo--7, .promo--8, .promo--9) { --promo-bg: color-mix(in srgb, var(--pc) 58%, #000); --promo-ink: var(--pd); }
+:root[data-theme="dark"] :is(.promo--4, .promo--5, .promo--6, .promo--7, .promo--8, .promo--9, .promo--10) { --promo-bg: color-mix(in srgb, var(--pc) 58%, #000); --promo-ink: var(--pd); }
 :root[data-theme="dark"] :is(.promo--7, .promo--9) .promo__tag { background: rgba(255, 255, 255, .16); }
 .promo__banner::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 76% 50%, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 52%); pointer-events: none; }
 /* блюдо в промо — целиком внутри карточки, справа по центру; текст — левее, не заходит под него */
@@ -6728,7 +6729,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { id: 'v_vilkoi_ne_est', city: 'vitebsk', name: 'Вилкой не есть', cover: 'u/r-v-vilkoi_ne_est', rating: 4.9, reviews: 914, time: '40–60', fee: 4, min: 20, cats: ['sushi', 'home'], menu: 'fusion', zones: ['vitebsk'] },
         { id: 'v_dominos_pizza', city: 'vitebsk', name: 'Доминос пицца Витебск', cover: 'u/r-v-dominos_pizza', rating: 4.8, reviews: 290, time: '40–60', fee: 0, min: 15, cats: ['pizza', 'snacks', 'soups', 'desserts'], menu: 'dominos', zones: ['vitebsk'] },
         { id: 'v_vasilki', city: 'vitebsk', name: 'Васильки Витебск', cover: 'u/r-v-vasilki', rating: 4.8, reviews: 602, time: '45–55', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'soups', 'grill', 'home'], menu: 'vasilki', zones: ['vitebsk'] },
-        { id: 'v_sushi_mafia', city: 'vitebsk', name: 'Суши Мафия', cover: 'u/r-v-sushi_mafia', rating: 4.7, reviews: 333, time: '40–60', fee: 3.5, min: 20, cats: ['sushi', 'soups', 'home'], menu: 'sushihouse', zones: ['vitebsk'] },
+        { id: 'v_sushi_mafia', city: 'vitebsk', name: 'Суши Мафия', cover: 'u/r-v-sushi_mafia', rating: 4.7, reviews: 333, time: '40–60', fee: 3.5, min: 20, cats: ['sushi', 'soups', 'home'], menu: 'sushihouse', promo: '−23% на сет', zones: ['vitebsk'] },
         { id: 'v_kurumebistro', city: 'vitebsk', name: 'Kurume · Японское бистро', cover: 'u/r-v-kurumebistro', rating: 4.6, reviews: 1, time: '50–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['sushi', 'snacks', 'soups', 'home'], menu: 'artsushi', isNew: true, zones: ['vitebsk'] },
         { id: 'v_sushi_papa', city: 'vitebsk', name: 'Суши Папа', cover: 'u/r-v-sushi_papa', rating: 4.8, reviews: 331, time: '40–60', fee: 4, min: 20, cats: ['sushi', 'home', 'drinks'], menu: 'sushihouse', zones: ['vitebsk'] },
         { id: 'v_zodiak', city: 'vitebsk', name: 'Зодиак', cover: 'u/r-v-zodiak', rating: 4.5, reviews: 4, time: '40–60', fee: 7, min: 20, cats: ['snacks', 'grill', 'home', 'drinks'], menu: 'mangal', zones: ['vitebsk'] },
@@ -6760,7 +6761,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { id: 'v_chesnok', city: 'vitebsk', name: 'Чеснок (ex. Шаурма Сити)', cover: 'u/r-v-chesnok', rating: 4.8, reviews: 135, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
         { id: 'v_nimbus_bar', city: 'vitebsk', name: 'Nimbus Lounge Bar', cover: 'u/r-v-nimbus_bar', rating: 4.3, reviews: 45, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'soups', 'grill', 'home'], menu: 'terra', zones: ['vitebsk'] },
         { id: 'v_rebrovitebsk', city: 'vitebsk', name: 'Ребро', cover: 'u/r-v-rebrovitebsk', rating: 4.6, reviews: 82, time: '50–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'soups', 'grill', 'home'], menu: 'pivovar', zones: ['vitebsk'] },
-        { id: 'v_foodex', city: 'vitebsk', name: 'Foodex', cover: 'u/r-v-foodex', rating: 4.4, reviews: 42, time: '40–60', fee: 0, min: 15, cats: ['pizza', 'sushi', 'snacks', 'soups'], menu: 'fusion', zones: ['vitebsk'] },
+        { id: 'v_foodex', city: 'vitebsk', name: 'Foodex', cover: 'u/r-v-foodex', rating: 4.5, reviews: 43, time: '40–60', fee: 0, min: 15, cats: ['pizza', 'sushi', 'snacks', 'soups'], menu: 'fusion', gift: true, zones: ['vitebsk'] },
         { id: 'v_pizzasmile', city: 'vitebsk', name: 'Pizza Smile Витебск', cover: 'u/r-v-pizzasmile', rating: 4.7, reviews: 487, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza'], menu: 'tempo', zones: ['vitebsk'] },
         { id: 'v_pelmeniki', city: 'vitebsk', name: 'Пельменики', cover: 'u/r-v-pelmeniki', rating: 4.8, reviews: 89, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'home', 'drinks'], menu: 'podvorie', zones: ['vitebsk'] },
         { id: 'v_lebon', city: 'vitebsk', name: 'Le Bon', cover: 'u/r-v-lebon', rating: 4.9, reviews: 78, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'snacks', 'breakfast', 'desserts'], menu: 'benedikt', zones: ['vitebsk'] },
@@ -6777,7 +6778,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { id: 'v_chasu', city: 'vitebsk', name: 'Чайная Chasu', cover: 'u/r-v-chasu', rating: 4.7, reviews: 18, time: '25–40', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['drinks'], menu: 'zerna', zones: ['vitebsk'] },
         { id: 'v_kousai', city: 'vitebsk', name: 'Кусай', cover: 'u/r-v-kousai', rating: 4.5, reviews: 12, time: '40–60', fee: 6, min: 20, cats: ['snacks', 'grill', 'home', 'drinks'], menu: 'tsypa', zones: ['vitebsk'] },
         { id: 'v_kapibaravtb', city: 'vitebsk', name: 'Капибара Витебск', cover: 'u/r-v-kapibaravtb', rating: 4.3, reviews: 3, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['sushi', 'snacks', 'drinks'], menu: 'koisushi', zones: ['vitebsk'] },
-        { id: 'v_sushiwokvitebsk', city: 'vitebsk', name: 'Суши Wok Витебск', cover: 'u/r-v-sushiwokvitebsk', rating: 4.8, reviews: 3, time: '40–60', fee: 6, min: 20, cats: ['sushi', 'snacks', 'soups', 'home'], menu: 'sushihouse', zones: ['vitebsk'] },
+        { id: 'v_sushiwokvitebsk', city: 'vitebsk', name: 'Суши Wok Витебск', cover: 'u/r-v-sushiwokvitebsk', rating: 4.8, reviews: 3, time: '40–60', fee: 6, min: 20, cats: ['sushi', 'snacks', 'soups', 'home'], menu: 'sushihouse', promo: '−31% на сеты', zones: ['vitebsk'] },
         { id: 'v_talysh', city: 'vitebsk', name: 'Талыш', cover: 'u/r-v-talysh', rating: 4.6, reviews: 1, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'home'], menu: 'kavkaz', zones: ['vitebsk'] },
         { id: 'v_shaurmavtb', city: 'vitebsk', name: 'Шаурма', cover: 'u/r-v-shaurmavtb', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks'], menu: 'atomdoner', zones: ['vitebsk'] },
         { id: 'v_one_million', city: 'vitebsk', name: 'One million', cover: 'u/r-v-one_million', rating: 4.7, reviews: 18, time: '40–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'soups', 'grill', 'home'], menu: 'terra', zones: ['vitebsk'] },
@@ -6790,10 +6791,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { id: 'v_pon_pushkavtb', city: 'vitebsk', name: 'Pon-Pushka Витебск', cover: 'u/r-v-pon_pushkavtb', rating: 4.9, reviews: 14, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['drinks'], menu: 'myloverberry', zones: ['vitebsk'] },
         { id: 'v_dabl_u', city: 'vitebsk', name: 'Дабл Ю', cover: 'u/r-v-dabl_u', rating: 4.1, reviews: 13, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
         { id: 'v_minta', city: 'vitebsk', name: 'Minta', cover: 'u/r-v-minta', rating: 4.4, reviews: 13, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'sushi', 'snacks', 'grill'], menu: 'pizzatruck', zones: ['vitebsk'] },
-        { id: 'v_seventhsouth', city: 'vitebsk', name: 'Seventh South', cover: 'u/r-v-seventhsouth', rating: 4.5, reviews: 10, time: '40–60', fee: 6, min: 20, cats: ['pizza', 'snacks', 'drinks'], menu: 'pizzatruck', zones: ['vitebsk'] },
-        { id: 'v_atelier_culinaire', city: 'vitebsk', name: 'Atelier Culinaire · Мастерская еды', cover: 'u/r-v-atelier_culinaire', rating: 4.2, reviews: 8, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'snacks', 'soups', 'home'], menu: 'terra', zones: ['vitebsk'] },
+        { id: 'v_seventhsouth', city: 'vitebsk', name: 'Seventh South', cover: 'u/r-v-seventhsouth', rating: 4.5, reviews: 10, time: '40–60', fee: 6, min: 20, cats: ['pizza', 'snacks', 'drinks'], menu: 'pizzatruck', promo: '3 пиццы по цене 2', zones: ['vitebsk'] },
+        { id: 'v_atelier_culinaire', city: 'vitebsk', name: 'Atelier Culinaire · Мастерская еды', cover: 'u/r-v-atelier_culinaire', rating: 4.2, reviews: 8, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'snacks', 'soups', 'home'], menu: 'terra', promo: '−21% на комбо', zones: ['vitebsk'] },
         { id: 'v_crazy', city: 'vitebsk', name: 'Crazy Шаурма на Правды', cover: 'u/r-v-crazy', rating: 4.3, reviews: 3, time: '45–60', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks'], menu: 'atomdoner', zones: ['vitebsk'] },
-        { id: 'v_sushimafiabilevo', city: 'vitebsk', name: 'Суши Мафия Билево', cover: 'u/r-v-sushimafiabilevo', rating: 4.7, reviews: 2, time: '40–60', fee: 3.5, min: 20, cats: ['sushi', 'soups', 'home'], menu: 'fusion', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_sushimafiabilevo', city: 'vitebsk', name: 'Суши Мафия Билево', cover: 'u/r-v-sushimafiabilevo', rating: 4.7, reviews: 2, time: '40–60', fee: 3.5, min: 20, cats: ['sushi', 'soups', 'home'], menu: 'fusion', isNew: true, promo: '−20% на сет', zones: ['vitebsk'] },
         { id: 'v_caterbox', city: 'vitebsk', name: 'CaterBox', cover: 'u/r-v-caterbox', rating: 4.6, reviews: 1, time: '40–60', fee: 15, min: 20, cats: ['snacks', 'grill', 'home', 'desserts'], menu: 'terra', zones: ['vitebsk'] },
         { id: 'v_easypizzavit', city: 'vitebsk', name: 'Изи Пицца Витебск', cover: 'u/r-v-easypizzavit', rating: 4.6, reviews: 1, time: '40–60', fee: 8, min: 20, cats: ['pizza', 'sushi', 'snacks', 'grill'], menu: 'dominos', zones: ['vitebsk'] },
         { id: 'v_sladkiyflorist', city: 'vitebsk', name: 'Сладкий флорист', cover: 'u/r-v-sladkiyflorist', rating: 4.7, reviews: 18, time: '40–60', fee: 10, min: 20, cats: ['flowers'], menu: 'myloverberry', zones: ['vitebsk'] },
@@ -6804,7 +6805,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { id: 'v_shaurmanauglu', city: 'vitebsk', name: 'Шаурма на углу', cover: 'u/r-v-shaurmanauglu', rating: 4.6, reviews: 9, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
         { id: 'v_worldstreetfood', city: 'vitebsk', name: 'World Street Food', cover: 'u/r-v-worldstreetfood', rating: 4.9, reviews: 7, time: '40–60', fee: 5, min: 20, cats: ['snacks', 'drinks'], menu: 'burgerking', zones: ['vitebsk'] },
         { id: 'v_koster', city: 'vitebsk', name: 'Koster', cover: 'u/r-v-koster', rating: 4.3, reviews: 7, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'soups', 'grill', 'home'], menu: 'mangal', zones: ['vitebsk'] },
-        { id: 'v_damask', city: 'vitebsk', name: 'Дамаск', cover: 'u/r-v-damask', rating: 4.9, reviews: 5, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
+        { id: 'v_damask', city: 'vitebsk', name: 'Дамаск', cover: 'u/r-v-damask', rating: 4.9, reviews: 5, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'drinks'], menu: 'atomdoner', promo: '−23% на комбо', zones: ['vitebsk'] },
         { id: 'v_naraionevit', city: 'vitebsk', name: 'На районе Витебск', cover: 'u/r-v-naraionevit', rating: 4.8, reviews: 5, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'drinks'], menu: 'burgerking', zones: ['vitebsk'] },
         { id: 'v_horoshemesto', city: 'vitebsk', name: 'Хорошее место', cover: 'u/r-v-horoshemesto', rating: 4.8, reviews: 4, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['soups', 'home'], menu: 'podvorie', zones: ['vitebsk'] },
         { id: 'v_granatvitebsk', city: 'vitebsk', name: 'Гранат Витебск', cover: 'u/r-v-granatvitebsk', rating: 4.9, reviews: 3, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'soups', 'grill', 'home'], menu: 'kavkaz', isNew: true, zones: ['vitebsk'] },
@@ -6812,7 +6813,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { id: 'v_barbeqtsilin', city: 'vitebsk', name: 'Барбекю цзилинь', cover: 'u/r-v-barbeqtsilin', rating: 4.8, reviews: 3, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'soups', 'grill', 'home'], menu: 'lichi', zones: ['vitebsk'] },
         { id: 'v_donerroyalfood', city: 'vitebsk', name: 'Doner Royal Food', cover: 'u/r-v-donerroyalfood', rating: 3.2, reviews: 2, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'grill', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
         { id: 'v_bystyperekus', city: 'vitebsk', name: 'Быстрый перекус', cover: 'u/r-v-bystyperekus', rating: 3.8, reviews: 2, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'snacks'], menu: 'tempo', zones: ['vitebsk'] },
-        { id: 'v_chmel', city: 'vitebsk', name: 'Чмель', cover: 'u/r-v-chmel', rating: 4.7, reviews: 2, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'drinks'], menu: 'burgerking', isNew: true, zones: ['vitebsk'] },
+        { id: 'v_chmel', city: 'vitebsk', name: 'Чмель', cover: 'u/r-v-chmel', rating: 4.8, reviews: 3, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'drinks'], menu: 'burgerking', isNew: true, promo: '−30% на комбо', zones: ['vitebsk'] },
         { id: 'v_beirutvitebsk', city: 'vitebsk', name: 'Бейрут', cover: 'u/r-v-beirutvitebsk', rating: 2.0, reviews: 1, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'home', 'drinks'], menu: 'atomdoner', isNew: true, zones: ['vitebsk'] },
         { id: 'v_momocafe', city: 'vitebsk', name: 'МОМО', cover: 'u/r-v-momocafe', rating: 2.0, reviews: 1, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['pizza', 'snacks', 'soups', 'home'], menu: 'letitbe', zones: ['vitebsk'] },
         { id: 'v_donermask', city: 'vitebsk', name: 'Донер Маск', cover: 'u/r-v-donermask', rating: 4.3, reviews: 1, time: '40–60', fee: 10, min: 20, cats: ['snacks', 'drinks'], menu: 'atomdoner', zones: ['vitebsk'] },
@@ -6823,7 +6824,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { id: 'v_pitvitebsk', city: 'vitebsk', name: 'Pit', cover: 'u/r-v-pitvitebsk', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'soups', 'grill', 'home'], menu: 'benedikt', zones: ['vitebsk'] },
         { id: 'v_sova', city: 'vitebsk', name: 'Сова', cover: 'u/r-v-sova', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'soups', 'grill', 'home'], menu: 'terra', zones: ['vitebsk'] },
         { id: 'v_burgerok', city: 'vitebsk', name: 'Бургер’ок', cover: 'u/r-v-burgerok', rating: 4.7, reviews: 18, time: '60–90', fee: 5, freeFrom: 50, courier: 'clever', min: 20, cats: ['snacks', 'drinks'], menu: 'burgerking', zones: ['vitebsk'] },
-        { id: 'v_malva', city: 'vitebsk', name: 'Мальва', cover: 'u/r-v-malva', rating: 4.7, reviews: 18, time: '40–60', fee: 7, min: 20, cats: ['home', 'snacks'], menu: 'myloverberry', zones: ['vitebsk'] },
+        { id: 'v_malva', city: 'vitebsk', name: 'Мальва', cover: 'u/r-v-malva', rating: 4.7, reviews: 18, time: '40–60', fee: 7, min: 20, cats: ['home', 'snacks'], menu: 'myloverberry', promo: '−10% на хит', zones: ['vitebsk'] },
         { id: 'v_jberrichocolate', city: 'vitebsk', name: 'J Berri Chocolate', cover: 'u/r-v-jberrichocolate', rating: 4.7, reviews: 18, time: '40–60', fee: 5, min: 20, cats: ['flowers'], menu: 'myloverberry', zones: ['vitebsk'] },
         { id: 'v_nastindessertss', city: 'vitebsk', name: 'Nastin Dessertss', cover: 'u/r-v-nastindessertss', rating: 4.7, reviews: 18, time: '40–60', fee: 13, min: 20, cats: ['desserts'], menu: 'myloverberry', zones: ['vitebsk'] },
         { id: 'v_iberivtb', city: 'vitebsk', name: 'Иберия · Грузинская кухня', cover: 'u/r-v-iberivtb', rating: 4.8, reviews: 59, time: '40–60', fee: 8, min: 20, cats: ['snacks', 'soups', 'home', 'desserts'], menu: 'kavkaz', zones: ['vitebsk'] },
@@ -7096,7 +7097,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '02.12 · 23:20';
+    var BUILD = '02.12 · 23:31';
 
     /* ── состояние ── */
     var S = {
@@ -7396,7 +7397,19 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         myloverberry: [{ id: 'mbcard', k: 'gift', name: 'Открытка', from: 0 }],
         pivovar: [{ id: 'pfr', k: 'gift', dish: 'fries', from: 45 }],
         zerna: [{ id: 'zpair', k: 'pair', a: 'coffee', b: 'bakery', pct: 20, t: 'Кофе + выпечка −20%', hint: 'Кофе + выпечка — скидка −20%' }],
-        podvorie: [{ id: 'podl', k: 'pair', a: 'soups', b: 'hot', pct: 20, t: 'Обед −20%', hint: 'Суп + горячее — обед −20%' }]
+        podvorie: [{ id: 'podl', k: 'pair', a: 'soups', b: 'hot', pct: 20, t: 'Обед −20%', hint: 'Суп + горячее — обед −20%' }],
+        // реальные акции Витебска с clever.by/vitebsk/dostavka/ (первые 10)
+        v_sushimafiabilevo: [{ id: 'smb_set', k: 'price', cat: 's0', lead: 'Эксклюзивный сет «Clever Билево» (32 шт., 900 г) за 49,99 ⃅ вместо 62,49 ⃅.', sec: 'Акция' }],
+        v_chmel: [{ id: 'chm_combo', k: 'price', cat: 's0', lead: 'Комбо «Clever для компании» со скидкой 30% — за 39,27 ⃅ вместо 56,10 ⃅.', sec: 'Акция' }],
+        v_damask: [{ id: 'dmk_combo', k: 'price', cat: 's0', lead: 'Три эксклюзивных комбо «Clever» со скидкой до 23% — от 20 ⃅.', sec: 'Акция' }],
+        v_atelier_culinaire: [{ id: 'ac_combo', k: 'price', cat: 's0', lead: 'Комбо «Clever.by» (пицца, фри, соус и 2 напитка) со скидкой 21% — выгода 10 ⃅.', sec: 'Акция' }],
+        v_sushi_mafia: [{ id: 'sm_clever', k: 'items', items: ['v4_8595501'], pct: 23, t: 'Сет «Clever.by» −23%', lead: 'Эксклюзивный сет «Clever.by» (1065 г) со скидкой 23% — за 49,99 ⃅ (выгода 15 ⃅).' }],
+        v_foodex: [{ id: 'fx_pep', k: 'gift', dish: 'v36_8345784', name: 'Пицца «Пепперони» 30 см', from: 75, until: 85, price: 23.99 },
+            { id: 'fx_curry', k: 'gift', dish: 'v36_8345789', name: 'Пицца «Колбаски карри» 40 см', from: 85, after: 75, price: 38.99 }],
+        v_malva: [{ id: 'mlv_hit', k: 'price', cat: 's0', lead: 'Сердце с клубникой в шоколаде со скидкой до 10% — выгода 25 ⃅.', sec: 'Акция' },
+            { id: 'mlv_berry', k: 'price', cat: 's0', lead: 'Сердце с клубникой и голубикой в шоколаде со скидкой 25 ⃅.', sec: 'Акция' }],
+        v_sushiwokvitebsk: [{ id: 'sw_sets', k: 'price', cat: 's0', lead: 'Суши-сеты в разделе «Наборы и комбо» со скидкой до 31%.', sec: 'Наборы и комбо' }],
+        v_seventhsouth: [{ id: 'ss_pizza3', k: 'nth', cat: 's0', n: 3, pct: 100, t: '3-я пицца в подарок' }]
     };
     function dealWhen(w) { if (w !== 'wd16') return true; var d = new Date(), wd = d.getDay(); return wd >= 1 && wd <= 5 && d.getHours() < 16; }
     function cartDeals(goods) {
@@ -7419,8 +7432,9 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
                 v = sum(F) * d.pct / 100;
             } else if (d.k === 'gift' && (!d.pair || pairs[d.pair] > 0)) {   // подарок к комбо: комбо не собрано — молчим, подсказка про комбо уже есть
                 var nm = d.name || (DISHES[d.dish] || {}).name;
+                if (d.until && goods >= d.until) return;
                 if (goods >= d.from) out.gifts.push({ id: d.id, t: nm, dish: d.dish, from: d.from, pair: d.pair });
-                else out.hints.push('Ещё ' + lim(d.from - goods) + ' — и ' + nm.charAt(0).toLowerCase() + nm.slice(1) + ' в подарок');
+                else if (!d.after || goods >= d.after) out.hints.push('Ещё ' + lim(d.from - goods) + ' — и ' + nm.charAt(0).toLowerCase() + nm.slice(1) + ' в подарок');
             }
             v = r2(v); if (v > 0) { out.lines.push({ id: d.id, t: d.t, v: v }); out.sum = r2(out.sum + v); }
         });
@@ -9487,8 +9501,9 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
                 '<button type="button" data-act="open-city">Сменить город</button></div></div>'; cut('notice');
         }
 
-        h += '<div class="sec"><div class="hscroll" id="promoRow">' + PROMOS.map(promoCard).join('') +
-            '</div><div class="pager" id="promoPager">' + PROMOS.map(function (p, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div></div>'; cut('promo');
+        var prs = cityPromos();
+        h += '<div class="sec"><div class="hscroll" id="promoRow">' + prs.map(promoCard).join('') +
+            '</div><div class="pager" id="promoPager">' + prs.map(function (p, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div></div>'; cut('promo');
         
 
         h += '<div class="sec"><div class="sec__head pad"><h2 class="h">Снова хочется</h2><button type="button" class="link" data-act="go-orders">Все заказы</button></div><div class="hscroll">' +
@@ -10138,10 +10153,25 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         { rest: 'papochka', n: 8, tag: 'Скидка', title: '−25% на&nbsp;обеды', sub: 'Суп и горячее с&nbsp;12 до&nbsp;16', cut: 'borsch', tile: 'borsch', top: 'soup', rot: -10 },
         { rest: 'flora', n: 9, tag: 'Подарок', title: 'Открытка в&nbsp;подарок', sub: 'К любому букету', cut: 'flowers', tile: 'u/f-peony', top: 'flowers', rot: 0 }
     ];
+    /* реальные акции Витебска с clever.by/vitebsk/dostavka/ (первые 10 по порядку с витрины) */
+    var VITEBSK_PROMOS = [
+        { rest: 'v_sushimafiabilevo', n: 1, tag: 'Эксклюзив', title: '−20% на&nbsp;сет', sub: '«Clever Билево» за&nbsp;49,99&nbsp;\u20C5', img: 'pr-v1' },
+        { rest: 'v_chmel', n: 5, tag: 'Эксклюзив', title: '−30% на&nbsp;комбо', sub: '«Clever для компании» за&nbsp;39,27&nbsp;\u20C5', img: 'pr-v2' },
+        { rest: 'v_damask', n: 3, tag: 'Эксклюзив', title: '−23% на&nbsp;комбо', sub: 'Три комбо «Clever» от&nbsp;20&nbsp;\u20C5', img: 'pr-v3' },
+        { rest: 'v_atelier_culinaire', n: 2, tag: 'Эксклюзив', title: '−21% на&nbsp;комбо', sub: 'Пицца, фри, соус и&nbsp;2&nbsp;напитка', img: 'pr-v4' },
+        { rest: 'v_sushi_mafia', n: 4, tag: 'Эксклюзив', title: '−23% на&nbsp;сет', sub: '«Clever.by» за&nbsp;49,99&nbsp;\u20C5 · выгода 15&nbsp;\u20C5', img: 'pr-v5' },
+        { rest: 'v_foodex', n: 6, tag: 'Подарок', title: 'Пицца в&nbsp;подарок', sub: 'От&nbsp;75&nbsp;\u20C5 — «Пепперони», от&nbsp;85&nbsp;\u20C5 — 40&nbsp;см', img: 'pr-v6' },
+        { rest: 'v_malva', n: 8, tag: 'Скидка', title: '−10% на&nbsp;хит', sub: 'Сердце с&nbsp;клубникой в&nbsp;шоколаде', img: 'pr-v7' },
+        { rest: 'v_malva', n: 9, tag: 'Скидка', title: '−25&nbsp;\u20C5 на&nbsp;сет', sub: 'Сердце с&nbsp;клубникой и&nbsp;голубикой', img: 'pr-v8' },
+        { rest: 'v_sushiwokvitebsk', n: 7, tag: 'Скидка', title: '−31% на&nbsp;сеты', sub: 'Суши-сеты в&nbsp;«Наборах и&nbsp;комбо»', img: 'pr-v9' },
+        { rest: 'v_seventhsouth', n: 10, tag: 'Подарок', title: '3&nbsp;пиццы по&nbsp;цене&nbsp;2', sub: 'Третья пицца — в&nbsp;подарок', img: 'pr-v10' }
+    ];
+    function cityPromos() { return S.city === 'vitebsk' ? VITEBSK_PROMOS : PROMOS; }
     function promoCard(p) {
         // блюдо — вырезанное, без плашки, как пицца (img/u/promo-*: вырезано из фото, img/u/SOURCES.md): справа или из угла
-        var cut = IMG + 'u/promo-' + p.cut;
-        var media = FXV.promo === 'rich' ? '<img class="promo__rich" src="' + IMG + 'u/pr-' + p.n + '.webp" srcset="' + IMG + 'u/pr-' + p.n + '-s.webp 320w, ' + IMG + 'u/pr-' + p.n + '.webp 640w" sizes="200px" alt="" decoding="async">' :
+        var cut = IMG + 'u/promo-' + p.cut, prImg = p.img || ('pr-' + p.n);
+        var media = FXV.promo === 'rich' ? '<img class="promo__rich" src="' + IMG + 'u/' + prImg + '.webp" srcset="' + IMG + 'u/' + prImg + '-s.webp 320w, ' + IMG + 'u/' + prImg + '.webp 640w" sizes="200px" alt="" decoding="async">' :
+            p.img ? '<span class="promo__photo"><img src="' + IMG + 'u/' + prImg + '.webp" srcset="' + IMG + 'u/' + prImg + '-s.webp 320w, ' + IMG + 'u/' + prImg + '.webp 640w" sizes="116px" alt="" decoding="async"></span>' :
             p.pz ? '<img class="promo__pz" src="' + img(p.pz) + '" alt="">' : p.pep ? pepDisc({ cls: 'promo__pep is-bobbing', disc: 'var(--brand)' }) :
             FXV.promo === 'top' ? '<img class="promo__pz promo__top" src="' + IMG + 'u/top-' + p.top + '.webp" srcset="' + IMG + 'u/top-' + p.top + '-s.webp 260w, ' + IMG + 'u/top-' + p.top + '.webp 520w" sizes="124px" alt="" decoding="async" style="rotate:' + (p.rot || 0) + 'deg">' :   // круглое блюдо сверху, как пицца
             FXV.promo === 'tile' ? '<span class="promo__photo">' + picTag(DISHES[p.tile] ? DISHES[p.tile].pic : p.tile, '', 116) + '</span>' :   // прежний вариант — фото в плашке
@@ -10170,14 +10200,17 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     // акции заведения — билетами («Просто»): своя акция, «Блюдо в подарок», дополнительные (EXTRA_DEALS)
     var EXTRA_DEALS = {
         mangal: [{ t: 'Соус к шашлыку в подарок', s: 'к заказу от 30\u00a0\u20C5', ic: 'i-gift', d: 'sauce' }],
-        dominos: [{ t: 'Вторая пицца −50%', s: 'по будням до 16:00', ic: 'i-percent', d: 'pizza2' }, { t: 'Кола 0,5 в подарок', s: 'к комбо от 30\u00a0\u20C5', ic: 'i-gift', d: 'cola' }]
+        dominos: [{ t: 'Вторая пицца −50%', s: 'по будням до 16:00', ic: 'i-percent', d: 'pizza2' }, { t: 'Кола 0,5 в подарок', s: 'к комбо от 30\u00a0\u20C5', ic: 'i-gift', d: 'cola' }],
+        v_foodex: [{ t: 'Пицца «Колбаски карри» 40 см', s: 'в подарок от 85\u00a0\u20C5', ic: 'i-gift', g: 'v36_8345789', d: 'fx_curry' }],
+        v_malva: [{ t: '−25\u00a0\u20C5 на сет', s: 'Сердце с клубникой и голубикой', ic: 'i-percent', d: 'mlv_berry' }]
     };
     /* «Блюдо в подарок» — какое именно (13.11, вечер: «А ещё лучше — блюдо, которое в подарок в кружке. И от какой суммы»): блюдо
        из меню заведения с фото — в кружке слева, название — в заголовке. В меню Темпо нет ни десертов, ни напитков — дарят пиццу */
     var GIFT_DISH = { tempo: { g: 'ranch', t: 'Пицца Ранч в подарок' }, terra: { g: 'cake', t: 'Торт «Радуга» в подарок' },
         vasilki: { g: 'draniki', t: 'Драники в подарок' }, koisushi: { g: 'gyoza', t: 'Гёдза в подарок' },
         etevi: { g: 'baklava', t: 'Пахлава в подарок' }, tsypa: { g: 'fries', t: 'Картофель фри в подарок' },
-        pivovar: { g: 'fries', t: 'Картофель фри в подарок' } };
+        pivovar: { g: 'fries', t: 'Картофель фри в подарок' },
+        v_foodex: { g: 'v36_8345784', t: 'Пицца «Пепперони» в подарок', from: 75 } };
     function restDeals(r) {
         var L = [], gd = GIFT_DISH[r.id];
         // 15.11, ночью: «Открытка в подарок — да, это подарок, а не акция со скидкой. Всё, что идёт целиком — это всегда подарок»:
@@ -10185,7 +10218,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         // 17.11: d — правило акции в корзине (DEAL_RULES; по нему пишет условия шторка акции), till — срок, как в подписи плашки
         var DR = restDealsRules(r.id);
         if (r.promo) L.push({ t: r.promo, s: 'до ' + promoEnd(), ic: /%/.test(r.promo) || r.promo.charAt(0) === '−' ? 'i-percent' : 'i-gift', d: (DR[0] || {}).id, till: 1 });
-        if (r.gift || (!r.promo && r.city !== 'vitebsk')) L.push({ t: gd ? gd.t : 'Блюдо в подарок', s: 'при заказе от 40\u00a0\u20C5', ic: 'i-gift', g: gd && gd.g, d: gd && (DR.filter(function (q) { return q.dish === gd.g; })[0] || {}).id });
+        if (r.gift || (!r.promo && r.city !== 'vitebsk')) L.push({ t: gd ? gd.t : 'Блюдо в подарок', s: 'при заказе от ' + ((gd && gd.from) || 40) + '\u00a0\u20C5', ic: 'i-gift', g: gd && gd.g, d: gd && (DR.filter(function (q) { return q.dish === gd.g; })[0] || {}).id });
         return L.concat(EXTRA_DEALS[r.id] || []);
     }
     /* плашки акций (все виды): data-k — смысл (pct — скидка, gift — подарок, dlv — бесплатная доставка), --i — место в строке.
@@ -10668,9 +10701,9 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     }
     function dlsNum(v) { return (Math.round(v * 100) % 100 ? v.toFixed(2).replace('.', ',') : String(Math.round(v))) + ' ⃅'; }   // «40 ⃅», как на плашках
     // подарок: фото блюда в гладком контейнере (или коробка, если блюда нет в меню), название, состав, цена зачёркнута — как строка подарка в корзине
-    function dlsGift(dish, nm) {
+    function dlsGift(dish, nm, pr) {
         var txt = '<span class="dls__gb"><b>' + esc(nm) + '</b>' + (dish && dish.desc ? '<small>' + esc(dish.desc) + '</small>' : '') +
-            '<span class="dls__gp">' + (dish ? '<s class="strike num">' + money(dish.price) + '</s> ' : '') + '<em>в подарок</em></span></span>';
+            '<span class="dls__gp">' + (dish ? '<s class="strike num">' + money(pr || dish.price) + '</s> ' : '') + '<em>в подарок</em></span></span>';
         if (dish) return '<div class="dls__dish"><span class="dls__ph' + (isRound(dish.pic) ? ' is-round' : dish.trp ? ' is-trp' : ' is-ext') + '"' + (isRound(dish.pic) || dish.trp ? '' : ' style="--ph:url(\'' + (dish.pic.indexOf('u/dish-') === 0 ? IMG + dish.pic + '-s.webp' : img(dish.pic)) + '\')"') + '>' +
             picTag(dish.pic, dish.name, 370) + '</span>' + txt + '</div>';   // 17.11, позже: фото — в полный размер, высотой с обложку заведения; по бокам — его же края, растянутые (--ph)
         return '<div class="cgrp dls__gift"><span class="dls__ph dls__ph--box"><svg class="dc-gf" viewBox="0 0 32 30" aria-hidden="true">' + GIFT_FLAT + '</svg></span>' + txt + '</div>';
@@ -10749,16 +10782,20 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         } else if (q && q.k === 'gift') {
             var dish = q.dish && DISHES[q.dish], nm = q.name || (dish ? dish.name : ''), pr = q.pair && restDealsRules(r.id).filter(function (x) { return x.id === q.pair; })[0];
             lead = dish ? '' : pr ? 'К комбо при заказе от ' + dlsNum(q.from) : q.from ? 'При заказе от ' + dlsNum(q.from) : 'К любому заказу';   // подарок-блюдо: условие — в шапке (dlsFor)
-            gift = dish ? dlsGift(dish, nm) : '';   // без блюда — заголовок «Соус к шашлыку в подарок» под коробкой, карточка не нужна
+            gift = dish ? dlsGift(dish, nm, q.price) : '';   // без блюда — заголовок «Соус к шашлыку в подарок» под коробкой, карточка не нужна
             if (pr) rows.push(['i-pizza', 'Комбо', 'Блюдо из раздела «' + cat(pr.a) + '» и блюдо из раздела «' + cat(pr.b) + '»']);
             // 17.11, ещё позже, владелец: «Текст под Как получить: Подарок в корзине появится автоматически, когда сумма блюд будет равна или более 40 Б»
             rows.push(['i-gift', 'Как получить', pr ? 'Подарок в корзине появится автоматически, когда в заказе будет комбо, а сумма блюд — равна или более ' + dlsNum(q.from) + '.'
                 : q.from ? 'Подарок в корзине появится автоматически, когда сумма блюд будет равна или более ' + dlsNum(q.from) + '.' : 'Подарок в корзине появится автоматически.']);
             if (mine && q.from && !pr) st = cartDeals(goods).gifts.some(function (g) { return g.id === q.id; }) ? bar('Подарок уже в корзине', 1)
                 : bar('Ещё ' + money(Math.max(.01, Math.round((q.from - goods) * 100) / 100)) + ' — и ' + nm.charAt(0).toLowerCase() + nm.slice(1) + ' в подарок', goods / q.from);   // как подсказка в чеке (cartDeals)
+        } else if (q && q.k === 'price') {
+            lead = q.lead || 'Скидка уже учтена в цене акционных блюд.';
+            if (q.sec) rows.push(['i-tag', 'Раздел «' + esc(q.sec) + '»', 'Откройте раздел в меню заведения']);
+            rows.push(['i-check', 'Как получить', 'Скидка уже в цене — просто добавьте блюдо в корзину']);
         } else if (q) {   // скидки: раздел меню, список блюд, пара, n-е блюдо (100 % — в подарок)
             if (q.k === 'cat') lead = 'Скидка ' + q.pct + '% на все блюда раздела «' + cat(q.cat) + '».';
-            else if (q.k === 'items') lead = 'Скидка ' + q.pct + '% на «' + q.items.map(function (id) { return esc((DISHES[id] || {}).name || id); }).join('», «') + '».';
+            else if (q.k === 'items') lead = q.lead || ('Скидка ' + q.pct + '% на «' + q.items.map(function (id) { return esc((DISHES[id] || {}).name || id); }).join('», «') + '».');
             else if (q.k === 'pair') {
                 lead = 'Блюдо из раздела «' + cat(q.a) + '» и блюдо из раздела «' + cat(q.b) + '» вместе — скидка ' + q.pct + '% на эту пару.';
                 rows.push(['i-percent', 'Несколько пар — скидка на каждую', 'В пары идут самые дорогие блюда']);
@@ -21879,7 +21916,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function setFxv(k, v, quiet) {   // quiet — из шторки-превью: строку в списке обновили на месте, экран не перерисовываем
         FXV[k] = v;
         try { localStorage.setItem('clever2-fxv', JSON.stringify(FXV)); } catch (e) {}
-        if (k === 'promo') { app.dataset.promo = v; var row = document.getElementById('promoRow'); if (row) { row.innerHTML = PROMOS.map(promoCard).join(''); promoFit(row.parentNode); } }
+        if (k === 'promo') { app.dataset.promo = v; var row = document.getElementById('promoRow'); if (row) { row.innerHTML = cityPromos().map(promoCard).join(''); promoFit(row.parentNode); } }
         if (k === 'tab') { app.dataset.bag = v; bagSet(v === 'glass' ? 0 : cartCount(), 0, true); }
         if (k === 'fav') app.dataset.fav = v;
         if (k === 'deal') { app.dataset.deal = v; dealFont(v); dealFit(); }
@@ -22940,6 +22977,9 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     // словарь переводов: русская строка интерфейса → [беларуская, English]; {0} — число из оригинала, {0:форма|формы} — форма по числу
     var I18N = {
         "1000 островов": ["1000 астравоў","Thousand Island"],
+        "{0} пиццы по цене {1}": ["{0} піцы па цане {1}","{0} for {1} pizzas"],
+        "«{q0}» за {0} ⃅": ["«{q0}» за {0} ⃅","«{q0}» for {0} ⃅"],
+        "«{q0}» −{0}%, {1} шт.": ["«{q0}» −{0}%, {1} шт.","«{q0}» −{0}%, {1} pcs"],
         "Аджика": ["Аджыка","Adjika"],
         "Адыгейский сыр": ["Адыгейскі сыр","Adyghe cheese"],
         "Айриш-крем": ["Айрыш-крэм","Irish cream"],
@@ -22951,9 +22991,11 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Белый шоколад": ["Белы шакалад","White chocolate"],
         "Блю Кюрасао": ["Блю Кюрасаа","Blue Curaçao"],
         "Брусничный соус": ["Бруснічны соус","Lingonberry sauce"],
+        "в подарок от {0} ⃅": ["у падарунак ад {0} ⃅","free from {0} ⃅"],
         "Ваниль": ["Ваніль","Vanilla"],
         "Варёная сгущёнка": ["Вараная згушчонка","Dulce de leche"],
         "Взбитые сливки": ["Узбітыя вяршкі","Whipped cream"],
+        "выгода {0} ⃅": ["выгада {0} ⃅","save {0} ⃅"],
         "Вяленые томаты": ["Вяленыя таматы","Sun-dried tomatoes"],
         "Говяжий фарш": ["Ялавічны фарш","Minced beef"],
         "Горчичный соус": ["Гарчычны соус","Mustard sauce"],
@@ -22967,6 +23009,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Джус-боллы": ["Джус-болы","Popping boba"],
         "Драник": ["Дранік","Potato pancake"],
         "Дыня": ["Дыня","Melon"],
+        "Ещё {0} ⃅ — и пицца «Колбаски карри» {1} см в подарок": ["Яшчэ {0} ⃅ — і піца «Каўбаскі кары» {1} см у падарунак","{0} ⃅ more for a free Curry Sausages {1} cm pizza"],
+        "Ещё {0} ⃅ — и пицца «Пепперони» {1} см в подарок": ["Яшчэ {0} ⃅ — і піца «Пепероні» {1} см у падарунак","{0} ⃅ more for a free Pepperoni {1} cm pizza"],
         "Икорный соус": ["Ікорны соус","Caviar sauce"],
         "Имбирный пряник": ["Імбірны пернік","Gingerbread"],
         "Индейка": ["Індычка","Turkey"],
@@ -22980,6 +23024,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Кокос": ["Какос","Coconut"],
         "Кокосовое желе": ["Какосавае жэле","Coconut jelly"],
         "Кокосовое молоко": ["Какосавае малако","Coconut milk"],
+        "Комбо «Clever для компании» со скидкой {0}% — за {1} ⃅ вместо {2} ⃅.": ["Комба «Clever для кампаніі» са зніжкай {0}% — за {1} ⃅ замест {2} ⃅.","Combo «Clever for company» −{0}% — {1} ⃅ instead of {2} ⃅."],
+        "Комбо «Clever.by» (пицца, фри, соус и {0} напитка) со скидкой {1}% — выгода {2} ⃅.": ["Комба «Clever.by» (піца, фры, соус і {0} напоі) са зніжкай {1}% — выгада {2} ⃅.","Combo «Clever.by» (pizza, fries, sauce & {0} drinks) −{1}% — save {2} ⃅."],
         "Котлета рыбная": ["Катлета рыбная","Fish patty"],
         "Котлета свиная": ["Катлета свіная","Pork patty"],
         "Крабовая шапка": ["Крабавая шапка","Crab cap"],
@@ -23009,18 +23055,33 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Орегано": ["Арэгана","Oregano"],
         "Острый соус": ["Востры соус","Hot sauce"],
         "Осьминог бейби": ["Васьміног бэйбі","Baby octopus"],
+        "От {0} ⃅ — «Пепперони», от {1} ⃅ — {2} см": ["Ад {0} ⃅ — «Пепероні», ад {1} ⃅ — {2} см","From {0} ⃅ — Pepperoni, from {1} ⃅ — {2} cm"],
+        "Откройте раздел в меню заведения": ["Адкрыйце раздзел у меню ўстановы","Open this section in the menu"],
         "Охотничий соус": ["Паляўнічы соус","Hunter sauce"],
         "Перец чили": ["Перац чылі","Chili pepper"],
         "Персик": ["Персік","Peach"],
+        "Пицца «Колбаски карри» {0} см": ["Піца «Каўбаскі кары» {0} см","Curry Sausages Pizza {0} cm"],
+        "Пицца «Пепперони» в подарок": ["Піца «Пепероні» ў падарунак","Free Pepperoni pizza"],
+        "Пицца в подарок": ["Піца ў падарунак","Free pizza"],
+        "Пицца, фри, соус и {0} напитка": ["Піца, фры, соус і {0} напоі","Pizza, fries, sauce & {0} drinks"],
         "Правила генерации добавок": ["Правілы генерацыі дабавак","Add-on generation guide"],
         "Прованские травы": ["Праванскія травы","Herbs de Provence"],
+        "Раздел «{q0}»": ["Раздзел «{q0}»","Section «{q0}»"],
         "Редис": ["Радыска","Radish"],
         "Руккола": ["Рукала","Arugula"],
         "Сахарная пудра": ["Цукровая пудра","Powdered sugar"],
         "Сгущённое молоко": ["Згушчанае малако","Condensed milk"],
         "Сельдь": ["Селядзец","Herring"],
+        "Сердце с клубникой в шоколаде": ["Сэрца з трускаўкай у шакаладзе","Chocolate-dipped strawberry heart"],
+        "Сердце с клубникой в шоколаде со скидкой до {0}% — выгода {1} ⃅.": ["Сэрца з трускаўкай у шакаладзе са зніжкай да {0}% — выгада {1} ⃅.","Chocolate-dipped strawberry heart up to −{0}% — save {1} ⃅."],
+        "Сердце с клубникой и голубикой": ["Сэрца з трускаўкай і буякамі","Strawberry & blueberry heart"],
+        "Сердце с клубникой и голубикой в шоколаде со скидкой {0} ⃅.": ["Сэрца з трускаўкай і буякамі ў шакаладзе са зніжкай {0} ⃅.","Chocolate strawberry & blueberry heart — save {0} ⃅."],
+        "Сет «{q0}» −{0}%": ["Сэт «{q0}» −{0}%","Set «{q0}» −{0}%"],
+        "Сет за {0} ⃅": ["Сэт за {0} ⃅","Set for {0} ⃅"],
         "Сиропы к напиткам": ["Сіропы да напояў","Drink syrups"],
         "Скачать": ["Спампаваць","Download"],
+        "Скидка уже в цене — просто добавьте блюдо в корзину": ["Зніжка ўжо ў цане — проста дадайце страву ў кошык","Discount already in price — just add to cart"],
+        "Скидка уже учтена в цене акционных блюд.": ["Зніжка ўжо ўлічана ў цане акцыйных страў.","Discount is already included in promo prices."],
         "Сладкий чили": ["Салодкі чылі","Sweet chili"],
         "Сливочно-чесночный": ["Сметанкова-часночны","Creamy garlic sauce"],
         "Сливочный соус": ["Сметанковы соус","Cream sauce"],
@@ -23058,6 +23119,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Соус «Шрирача»": ["Соус «Шрырача»","Sriracha sauce"],
         "Соус из зелени": ["Соус з зеляніны","Herb sauce"],
         "Спайси шапка": ["Спайсі шапка","Spicy cap"],
+        "Суши-сеты в «Наборах и комбо»": ["Сушы-сэты ў «Наборах і комба»","Sushi sets in «Sets & Combos»"],
+        "Суши-сеты в разделе «Наборы и комбо» со скидкой до {0}%.": ["Сушы-сэты ў раздзеле «Наборы і комба» са зніжкай да {0}%.","Sushi sets in «Sets & Combos» up to −{0}% off."],
         "Сыр «Бри»": ["Сыр «Бры»","Brie cheese"],
         "Сыр «Чечил»": ["Сыр «Чэчыл»","Chechil cheese"],
         "Сырная пенка": ["Сырная пенка","Cheese foam"],
@@ -23067,6 +23130,9 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Топпинг «Клубника»": ["Топінг «Клубніцы»","Strawberry topping"],
         "Топпинг «Малина»": ["Топінг «Маліна»","Raspberry topping"],
         "Топпинги для бабл-ти": ["Топінгі для бабл-ці","Bubble tea toppings"],
+        "Третья пицца — в подарок": ["Трэцяя піца — у падарунак","Third pizza is free"],
+        "Три комбо «Clever» от {0} ⃅": ["Тры комба «Clever» ад {0} ⃅","Three «Clever» combos from {0} ⃅"],
+        "Три эксклюзивных комбо «Clever» со скидкой до {0}% — от {1} ⃅.": ["Тры эксклюзіўныя комба «Clever» са зніжкай да {0}% — ад {1} ⃅.","Three exclusive «Clever» combos up to −{0}% — from {1} ⃅."],
         "Трюфельный соус": ["Труфельны соус","Truffle sauce"],
         "Угорь": ["Вугор","Eel (unagi)"],
         "Устричный соус": ["Вустрычны соус","Oyster sauce"],
@@ -23080,6 +23146,9 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "Шоколадное печенье": ["Шакаладнае печыва","Chocolate cookie"],
         "Шоколадные шарики": ["Шакаладныя шарыкі","Chocolate balls"],
         "Шоколадный топпинг": ["Шакаладны топінг","Chocolate topping"],
+        "Эксклюзив": ["Эксклюзіў","Exclusive"],
+        "Эксклюзивный сет «Clever Билево» ({0} шт., {1} г) за {2} ⃅ вместо {3} ⃅.": ["Эксклюзіўны сэт «Clever Білева» ({0} шт., {1} г) за {2} ⃅ замест {3} ⃅.","Exclusive «Clever Bilevo» set ({0} pcs, {1} g) for {2} ⃅ instead of {3} ⃅."],
+        "Эксклюзивный сет «Clever.by» ({0} г) со скидкой {1}% — за {2} ⃅ (выгода {3} ⃅).": ["Эксклюзіўны сэт «Clever.by» ({0} г) са зніжкай {1}% — за {2} ⃅ (выгада {3} ⃅).","Exclusive «Clever.by» set ({0} g) −{1}% — {2} ⃅ (save {3} ⃅)."],
         "— без комментариев": ["— без каментароў","— no comments"],
         "— и доставка будет бесплатной": ["— і дастаўка будзе бясплатнай","more and delivery is free"],
         "— минус {0}% на первый заказ": ["— мінус {0}% на першую замову","— {0}% off your first order"],
@@ -23158,6 +23227,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "×2 за заказ в приложении": ["×2 за замову ў дадатку","2× points in the app"],
         "×2 clever-баллов за каждый заказ": ["×2 clever-балаў за кожную замову","2× clever points on every order"],
         "~{0} ккал": ["~{0} ккал","~{0} kcal"],
+        "−{0} ⃅ на сет": ["−{0} ⃅ на сэт","−{0} ⃅ on set"],
         "−{0}% кофе + выпечка": ["−{0}% кава + выпечка","−{0}% coffee + pastry"],
         "−{0}% на бургеры": ["−{0}% на бургеры","−{0}% on burgers"],
         "−{0}% на гастро-роллы": ["−{0}% на гастра-ролы","−{0}% on gastro rolls"],
@@ -23170,8 +23240,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         "−{0}% на пасту": ["−{0}% на пасту","−{0}% on pasta"],
         "−{0}% на пиццу": ["−{0}% на піцу","−{0}% on pizza"],
         "−{0}% на плов": ["−{0}% на плоў","−{0}% on plov"],
+        "−{0}% на сет": ["−{0}% на сэт","−{0}% on set"],
         "−{0}% на сеты": ["−{0}% на сэты","−{0}% on sets"],
         "−{0}% на супы": ["−{0}% на супы","−{0}% on soups"],
+        "−{0}% на хит": ["−{0}% на хіт","−{0}% on hit"],
         "−{0}% на шашлык": ["−{0}% на шашлык","−{0}% on shashlik"],
         "−{0}% навынос": ["−{0}% на вынас","−{0}% takeaway"],
         "−30%\nна комбо": ["−30%\nна комба","−30%\non combos"],
