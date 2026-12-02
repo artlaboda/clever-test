@@ -769,9 +769,9 @@ a.btn2 { display: inline-flex; align-items: center; text-decoration: none; }   /
 .app[data-promo="rich"] .promo__media {
     display: block; position: absolute; inset: 0 0 0 auto; width: 66%; height: 100%;
     pointer-events: none; overflow: hidden;
-    /* 02.12: короткий мягкий переход (0 → 40%) только по пустому фону — основная композиция справа остаётся чистой, без дымки */
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .26) 14%, rgba(0, 0, 0, .78) 28%, #000 40%);
-    mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .26) 14%, rgba(0, 0, 0, .78) 28%, #000 40%);
+    /* 02.12: плавная S-кривая перехода (0 → 46%) только по пустому фону — без шва и без дымки поверх блюда */
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .06) 8%, rgba(0, 0, 0, .24) 18%, rgba(0, 0, 0, .58) 28%, rgba(0, 0, 0, .88) 38%, #000 46%);
+    mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .06) 8%, rgba(0, 0, 0, .24) 18%, rgba(0, 0, 0, .58) 28%, rgba(0, 0, 0, .88) 38%, #000 46%);
 }
 .promo__rich { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; display: block; pointer-events: none; }
 .app[data-promo="rich"] .promo__text { max-width: 148px; z-index: 2; }
@@ -7125,7 +7125,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '03.12 · 00:04';
+    var BUILD = '03.12 · 00:41';
 
     /* ── состояние ── */
     var S = {
@@ -10212,7 +10212,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function cityPromos() { return S.city === 'vitebsk' ? VITEBSK_PROMOS : PROMOS; }
     function promoCard(p) {
         // блюдо — вырезанное, без плашки, как пицца (img/u/promo-*: вырезано из фото, img/u/SOURCES.md): справа или из угла
-        var cut = IMG + 'u/promo-' + p.cut, prImg = p.img || ('pr-' + p.n), pv = p.img ? '?v=0212p2' : '', cls = p.kind ? 'promo--' + p.kind : 'promo--' + p.n;
+        var cut = IMG + 'u/promo-' + p.cut, prImg = p.img || ('pr-' + p.n), pv = p.img ? '?v=0212p3' : '', cls = p.kind ? 'promo--' + p.kind : 'promo--' + p.n;
         var media = FXV.promo === 'rich' ? '<img class="promo__rich" src="' + IMG + 'u/' + prImg + '.webp' + pv + '" srcset="' + IMG + 'u/' + prImg + '-s.webp' + pv + ' 320w, ' + IMG + 'u/' + prImg + '.webp' + pv + ' 640w" sizes="200px" alt="" decoding="async">' :
             p.img ? '<span class="promo__photo"><img src="' + IMG + 'u/' + prImg + '.webp' + pv + '" srcset="' + IMG + 'u/' + prImg + '-s.webp' + pv + ' 320w, ' + IMG + 'u/' + prImg + '.webp' + pv + ' 640w" sizes="116px" alt="" decoding="async"></span>' :
             p.pz ? '<img class="promo__pz" src="' + img(p.pz) + '" alt="">' : p.pep ? pepDisc({ cls: 'promo__pep is-bobbing', disc: 'var(--brand)' }) :
@@ -23028,7 +23028,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     // словарь переводов: русская строка интерфейса → [беларуская, English]; {0} — число из оригинала, {0:форма|формы} — форма по числу
     var I18N = {
         "1000 островов": ["1000 астравоў","Thousand Island"],
-        "{0} пиццы по цене {1}": ["{0} піцы па цане {1}","{0} for {1} pizzas"],
+        "{0} пиццы по цене {1}": ["{0} піцы па цане {1}","{0} pizzas for {1}"],
         "«{q0}» за {0} ⃅": ["«{q0}» за {0} ⃅","«{q0}» for {0} ⃅"],
         "«{q0}» к {0} пиццам по средам": ["«{q0}» да {0} піц па серадах","«{q0}» with {0} pizzas on Wed"],
         "«{q0}» от {0} ⃅": ["«{q0}» ад {0} ⃅","«{q0}» from {0} ⃅"],
