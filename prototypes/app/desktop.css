@@ -308,7 +308,7 @@ html.desk :is(#s-home .hscroll:has(.dcard), #s-rest .pop-row) > .dcard {
     width: calc((100% - (var(--dc-n) - 1) * var(--dc-gap)) / var(--dc-n));
     scroll-snap-align: start;
 }
-html.desk :is(#s-home .hscroll:has(.dcard), #s-rest .pop-row) .dcard__pic { height: auto; aspect-ratio: 5 / 4; }
+html.desk :is(#s-home .hscroll:has(.dcard), #s-rest .pop-row) .dcard__pic { height: auto; aspect-ratio: 1 / 1; }
 html.desk .dcard__pic img.round { width: 72%; height: 72%; }
 @media (max-width: 1240px) {
     html.desk :is(#s-home .hscroll:has(.dcard), #s-rest .pop-row) { --dc-n: 5; }
