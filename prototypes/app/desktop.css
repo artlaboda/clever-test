@@ -732,6 +732,8 @@ html.desk #s-cart .ups { position: relative; width: 108px; padding: 0 0 11px; ga
     transition: background-color .8s cubic-bezier(.22, 1, .36, 1), transform .32s var(--dease); }
 html.desk #s-cart .ups__pic { width: 100%; height: 86px; border-radius: 0; background: var(--tile); overflow: hidden; }
 html.desk #s-cart .ups__pic.is-round { background: transparent; }
+html.desk #s-cart .ups__pic.is-trp { background: transparent !important; }
+html.desk #s-cart .ups__pic.is-trp img { object-fit: contain !important; }
 html.desk #s-cart .ups__pic img.round { width: 72px; height: 72px; }
 html.desk #s-cart .ups b { width: 100%; font: 550 11.5px/1.22 var(--font); padding: 0 6px; margin: 1px 0 0; min-height: 43px; -webkit-line-clamp: 3; overflow-wrap: break-word; text-align: center; }
 html.desk #s-cart .ups__price { width: 100%; margin-top: auto; padding: 0 5px; font: 700 13px/1.18 var(--font); text-align: center; }
@@ -1451,6 +1453,12 @@ html.desk :is(#sheet, #sheetUnder).is-dish .dish__stage::after {
 }
 html.desk :is(#sheet, #sheetUnder).is-dish .dish__stage.is-round {
     background: radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--brand) 10%, var(--card)) 0%, var(--surface) 68%, color-mix(in srgb, var(--ink) 4%, var(--surface)) 100%);
+}
+html.desk :is(#sheet, #sheetUnder).is-dish .dish__stage.is-trp {
+    background: var(--card) !important;
+}
+html.desk :is(#sheet, #sheetUnder).is-dish .dish__stage.is-trp img {
+    object-fit: contain !important;
 }
 html.desk :is(#sheet, #sheetUnder).is-dish .dish__stage img:not(.round):not(.cutout) {
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0;

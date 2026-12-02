@@ -1961,6 +1961,9 @@ p, .dls__gb > small, .dls__r small, .ccell__s { text-wrap: pretty; }
 .item__pic img.round { width: 88%; height: 88%; object-fit: contain; transition: transform .5s var(--pop); }
 .item__pic.is-round { background: transparent; }
 :is(.item__pic, .dcard__pic, .citem__pic, .dish__stage, .sq__dp, .drs__pic) img.cutout { object-fit: contain; padding: 6%; }
+:is(.item__pic, .dcard__pic, .ups__pic).is-trp { background: transparent !important; }
+:is(.dish__stage, .citem__pic, .drs__pic, .agn__pic, .dls__ph).is-trp { background: var(--card) !important; }
+:is(.item__pic, .dcard__pic, .dish__stage, .citem__pic, .ups__pic, .drs__pic, .agn__pic, .dls__ph).is-trp img { object-fit: contain !important; }
 .nopic { width: 100%; height: 100%; display: grid; place-items: center; background: var(--tile); color: var(--muted); opacity: .48; }
 .nopic svg { width: 34%; max-width: 54px; min-width: 22px; height: auto; }
 .vskel { padding: 14px 16px 32px; display: grid; gap: 14px; }
@@ -6185,7 +6188,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (isExtPic(name)) return name;
         var isV = name.indexOf('u/v-') === 0;
         var suf = (isV && !full) ? '-s' : '';
-        return IMG + name + suf + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-v-') === 0 || isV ? '?v=0212d' : name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : '');
+        return IMG + name + suf + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-v-') === 0 || isV ? '?v=0212e' : name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : '');
     }   // ?v — обложку или фото заменили под тем же именем: телефон не покажет прежнее из памяти
     function isRound(name) { return !!name && name.indexOf('p-') === 0; }
     function pizzaPic(pic, size) { return isRound(pic) && size && size !== 'M' ? pic + (size === 'S' ? '-s' : '-l') : pic; }
@@ -6864,7 +6867,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (V_MENUS_PROM[id]) return V_MENUS_PROM[id];
         delete V_MENUS_ERR[id];
         var shortId = id.indexOf('v_') === 0 ? id.slice(2) : id;
-        V_MENUS_PROM[id] = fetch('data/v/' + shortId + '.json?v=0212f1')
+        V_MENUS_PROM[id] = fetch('data/v/' + shortId + '.json?v=0212f2')
             .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
             .then(function (data) {
                 if (data && data.dishes) {
@@ -7094,7 +7097,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '02.12 · 16:39';
+    var BUILD = '02.12 · 17:15';
 
     /* ── состояние ── */
     var S = {
@@ -10074,7 +10077,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function dcard(id, restId, meta) {
         var d = DISHES[id];
         return '<div class="dcard" data-dish="' + id + '" data-rest="' + restId + '">' +
-            '<button type="button" class="dcard__pic' + (isRound(d.pic) ? ' is-round' : '') + '" data-act="open-dish" data-id="' + id + '" data-rest="' + restId + '" aria-label="' + esc(d.name) + '">' + picTag(d.pic, d.name, 172) + '</button>' +
+            '<button type="button" class="dcard__pic' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '" data-act="open-dish" data-id="' + id + '" data-rest="' + restId + '" aria-label="' + esc(d.name) + '">' + picTag(d.pic, d.name, 172) + '</button>' +
             '<span class="dcard__body"><b>' + esc(d.name) + '</b><small class="star-line">' + meta + '</small></span>' + dcardFoot(id, restId) + '</div>';
     }
     // «Снова хочется»: из какого заведения, блюдо, что в него входит; сколько раз заказывали — плашкой на фото
@@ -10082,7 +10085,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         var d = DISHES[x.id], n = againOrds(x.id, x.rest).length, times = n + ' ' + plural(n, 'раз', 'раза', 'раз');
         if (!n) return '';   // в «Мои заказы» его нет — и «снова» нечего
         return '<div class="dcard dcard--again" data-dish="' + x.id + '" data-rest="' + x.rest + '">' +
-            '<button type="button" class="dcard__pic' + (isRound(d.pic) ? ' is-round' : '') + '" data-act="open-dish" data-id="' + x.id + '" data-rest="' + x.rest + '" aria-label="' + esc(d.name) + ', заказывали ' + times + '">' + picTag(d.pic, d.name, 172) + '</button>' +
+            '<button type="button" class="dcard__pic' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '" data-act="open-dish" data-id="' + x.id + '" data-rest="' + x.rest + '" aria-label="' + esc(d.name) + ', заказывали ' + times + '">' + picTag(d.pic, d.name, 172) + '</button>' +
             '<button type="button" class="dcard__times num" data-act="again" data-id="' + x.id + '" data-rest="' + x.rest + '" aria-label="Вы заказывали ' + times + '">' + ic('i-repeat') + times + '</button>' +
             '<span class="dcard__body"><small class="dcard__rest">' + esc(rest(x.rest).name) + '</small><b>' + esc(d.name) + '</b><small class="dcard__desc">' + esc(d.desc) + '</small></span>' +
             dcardFoot(x.id, x.rest) + '</div>';
@@ -10669,7 +10672,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function dlsGift(dish, nm) {
         var txt = '<span class="dls__gb"><b>' + esc(nm) + '</b>' + (dish && dish.desc ? '<small>' + esc(dish.desc) + '</small>' : '') +
             '<span class="dls__gp">' + (dish ? '<s class="strike num">' + money(dish.price) + '</s> ' : '') + '<em>в подарок</em></span></span>';
-        if (dish) return '<div class="dls__dish"><span class="dls__ph' + (isRound(dish.pic) ? ' is-round' : ' is-ext') + '"' + (isRound(dish.pic) ? '' : ' style="--ph:url(\'' + (dish.pic.indexOf('u/dish-') === 0 ? IMG + dish.pic + '-s.webp' : img(dish.pic)) + '\')"') + '>' +
+        if (dish) return '<div class="dls__dish"><span class="dls__ph' + (isRound(dish.pic) ? ' is-round' : dish.trp ? ' is-trp' : ' is-ext') + '"' + (isRound(dish.pic) || dish.trp ? '' : ' style="--ph:url(\'' + (dish.pic.indexOf('u/dish-') === 0 ? IMG + dish.pic + '-s.webp' : img(dish.pic)) + '\')"') + '>' +
             picTag(dish.pic, dish.name, 370) + '</span>' + txt + '</div>';   // 17.11, позже: фото — в полный размер, высотой с обложку заведения; по бокам — его же края, растянутые (--ph)
         return '<div class="cgrp dls__gift"><span class="dls__ph dls__ph--box"><svg class="dc-gf" viewBox="0 0 32 30" aria-hidden="true">' + GIFT_FLAT + '</svg></span>' + txt + '</div>';
     }
@@ -11212,7 +11215,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function itemCard(id, restId) {
         var d = DISHES[id], q = dishQty(id);
         return '<div class="item" data-item="' + id + '">' +
-            '<button type="button" class="item__pic' + (isRound(d.pic) ? ' is-round' : '') + '" style="border:0;padding:0" data-act="open-dish" data-id="' + id + '" data-rest="' + restId + '" aria-label="' + esc(d.name) + '">' + picTag(d.pic, d.name, 175) + '</button>' +
+            '<button type="button" class="item__pic' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '" style="border:0;padding:0" data-act="open-dish" data-id="' + id + '" data-rest="' + restId + '" aria-label="' + esc(d.name) + '">' + picTag(d.pic, d.name, 175) + '</button>' +
             cardTags(d, id) + (q && dishHasOpts(id) ? '<span class="item__count num">' + q + '</span>' : '') +   // число — в плашке «− n +»; у блюд с опциями её нет — бейдж
             '<button type="button" class="ibtn item__fav' + (S.fav[id] ? ' is-on' : '') + '" data-act="fav" data-id="' + id + '" data-rest="' + restId + '" aria-label="В избранное" aria-pressed="' + !!S.fav[id] + '">' + favIc() + '</button>' +
             '<span class="item__body">' + rateBadge(d, id, restId, 'item__rate', '', true) + cardTagLine(d) + '<b>' + esc(d.name) + '</b><small class="item__meta">' + dishRate(d) + '<span>' + dishWeight(d, 'S') + (d.pizza ? ' · 25 см' : '') + '</span><span class="item__mp num">' + priceHtml(d) + '</span></small></span>' +
@@ -12576,7 +12579,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         var initSz = d.pizza ? (ed && ed.size || 'M') : (d.sizes && d.sizes.length ? (ed && ed.size || d.sizes[0][0]) : null);
         dishState = { id: o.id, rest: o.rest, size: initSz, base: d.pizza ? (ed && ed.base || 'classic') : null, addons: ed && ed.addons ? ed.addons.slice() : [], excludes: ed && ed.excludes ? ed.excludes.slice() : [], qty: ed ? ed.qty : 1, edit: ed ? ed.key : null };
         var h = '<button type="button" class="ibtn sheet__close" data-act="close-sheet" aria-label="Закрыть">' + ic('i-close') + '</button>' +
-            '<div class="scroll"><div class="dish__stage' + (isRound(d.pic) ? ' is-round' : '') + '">' + dishStage(o.id, dishState.size) + itemTags(d) + rateBadge(d, o.id, o.rest, 'dish__rb dish__rb--pic', 'dish', true) + '</div>' +
+            '<div class="scroll"><div class="dish__stage' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '">' + dishStage(o.id, dishState.size) + itemTags(d) + rateBadge(d, o.id, o.rest, 'dish__rb dish__rb--pic', 'dish', true) + '</div>' +
             '<div class="dish__body"><div>' + (d.rating ? '<span class="dish__rate">' + rateBadge(d, o.id, o.rest, 'dish__rb', 'dish', true) + '</span>' : '') + '<h2 class="dish__name">' + esc(d.name) + '</h2><div class="dish__line">' +
                 dishRate(d, true) + '<span class="dish__meta num" id="dishMeta"></span></div></div>' +
             (d.desc ? '<p class="dish__desc">' + esc(d.desc) + '</p>' : '');
@@ -15917,7 +15920,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         var head = '';   // 09.11: «шторка с оценками не должна иметь кнопку назад (стрелку)» — закрыли, и под ней шторка блюда
         return '<button type="button" class="ibtn sheet__close" data-act="close-sheet" aria-label="Закрыть">' + ic('i-close') + '</button>' +
             '<div class="sheet__head drs__head">' + head + '<h2>Оценки</h2></div>' +
-            '<div class="scroll"><div class="drs__dish"><span class="drs__pic' + (isRound(d.pic) ? ' is-round' : '') + '">' + picTag(d.pic, '', 48) + '</span><span><b>' + esc(d.name) + '</b><small>' + esc(r.name) + '</small></span></div>' +
+            '<div class="scroll"><div class="drs__dish"><span class="drs__pic' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '">' + picTag(d.pic, '', 48) + '</span><span><b>' + esc(d.name) + '</b><small>' + esc(r.name) + '</small></span></div>' +
             '<div class="drs__sum"><div class="drs__avg"><span class="rbadge rbadge--' + lv + ' rbadge--big"><span class="rbadge__v">' + STAR + '<b>' + rateTxt(d.rating) + '</b></span></span><b class="drs__lab">' + rateLabel(d.rating) + '</b><small>' + votesTxt(R.n) + '</small></div>' +
             '<div class="drs__bars">' + [5, 4, 3, 2, 1].map(function (k) {
                 return '<div><span>' + k + '</span><i><span class="rfill--' + rateLv(k === 5 ? 5 : k === 4 ? 4.5 : k === 3 ? 3 : 1) + '" style="width:' + Math.max(R.c[k] ? 2 : 0, Math.round(R.c[k] / max * 100)) + '%"></span></i><span class="num">' + R.c[k] + '</span></div>';
@@ -16406,7 +16409,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
                 var d = DISHES[id];
                 // вся карточка — кнопка «добавить» (без отдельного «+»); есть опции/добавки — открываем карточку блюда
                 return '<button type="button" class="ups" data-act="' + (dishHasOpts(id) ? 'open-dish' : 'quick-add') + '" data-id="' + id + '" data-rest="' + r.id + '" aria-label="Добавить ' + esc(d.name) + ', ' + moneyShort(d.price) + ' руб.">' +
-                    '<span class="ups__pic' + (isRound(d.pic) ? ' is-round' : '') + '">' + picTag(d.pic, d.name, 104) + '</span><b>' + esc(d.name) + '</b>' +
+                    '<span class="ups__pic' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '">' + picTag(d.pic, d.name, 104) + '</span><b>' + esc(d.name) + '</b>' +
                     '<span class="ups__price num' + (d.sale ? ' is-sale' : '') + '">' + priceHtml(d) + '</span></button>';
             }).join('') + '</div></div>';
         }
@@ -16483,7 +16486,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             '<span class="num">' + c.qty + '</span><button type="button" data-act="line" data-key="' + c.key + '" data-d="1" aria-label="Больше">' + ic('i-plus') + '</button></span>';
     }
     function cartRow(c) {
-        var d = DISHES[c.dish], pic = '<span class="citem__pic' + (isRound(d.pic) ? ' is-round' : '') + '">' + picTag(d.pizza ? pizzaPic(d.pic, c.size) : d.pic, d.name, 92) + '</span>';
+        var d = DISHES[c.dish], pic = '<span class="citem__pic' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '">' + picTag(d.pizza ? pizzaPic(d.pic, c.size) : d.pic, d.name, 92) + '</span>';
         if (c.removed) return '<div class="citem citem--off" data-key="' + c.key + '">' + pic + '<span class="citem__body"><b><span class="citem__nm">' + esc(d.name) + '</span></b><small>Убрали из заказа</small><span class="citem__price"><span class="citem__nm">' + money(c.price * c.qty) + '</span></span></span>' +
             '<button type="button" class="btn2 citem__back" data-act="restore-line" data-key="' + c.key + '">Вернуть</button></div>';
         pic = pic.replace('<span class="citem__pic', '<span data-act="cart-edit" data-key="' + c.key + '" role="button" tabindex="0" aria-label="Изменить: ' + esc(d.name) + '" class="citem__pic');   // 17.11: касание фото — шторка блюда этой строки
@@ -16498,7 +16501,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function giftSub(g) { return g.pair ? 'Подарок к комбо' : g.from ? 'Подарок к заказу от ' + money(g.from) : 'Подарок к заказу'; }
     function giftRow(g) {
         var d = g.dish && DISHES[g.dish];
-        var pic = d ? '<span class="citem__pic' + (isRound(d.pic) ? ' is-round' : '') + '">' + picTag(d.pic, g.t, 92) + '</span>'
+        var pic = d ? '<span class="citem__pic' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '">' + picTag(d.pic, g.t, 92) + '</span>'
             : '<span class="citem__pic cgift__box"><svg class="dc-gf" viewBox="0 0 32 30" aria-hidden="true">' + GIFT_FLAT + '</svg></span>';
         return '<div class="cgift" data-gift="' + g.id + '">' + pic + '<i class="cgift__ic" aria-hidden="true">' + ic('i-giftf') + '</i>' +
             '<span class="citem__body"><b>' + esc(g.t) + '</b><small>' + giftSub(g) + '</small><span class="citem__price cgift__price num">' + (d ? '<s class="strike">' + money(d.price) + '</s> ' : '') + money(0) + '</span></span></div>';
@@ -18423,7 +18426,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         return '<button type="button" class="sheet__x" data-act="close-sheet" aria-label="Закрыть">' + XSVG + '</button>' +
             '<div class="sheet__head sheet__head--x"><h2>Вы заказывали ' + n + ' ' + plural(n, 'раз', 'раза', 'раз') + '</h2><small class="doc__sub">' + esc(d.name) + ' · ' + esc(r.name) + '</small></div>' +
             '<div class="scroll"><div class="agn" data-id="' + data.id + '" data-rest="' + data.rest + '">' +
-            '<div class="agn__hero" aria-hidden="true"><span class="agn__pic' + (isRound(d.pic) ? ' is-round' : '') + '">' + picTag(d.pic, '', 200) + '</span><span class="agn__ic">' + ic('i-repeat') + '</span></div>' +
+            '<div class="agn__hero" aria-hidden="true"><span class="agn__pic' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '">' + picTag(d.pic, '', 200) + '</span><span class="agn__ic">' + ic('i-repeat') + '</span></div>' +
             '<p class="agn__sum">' + por + ' ' + plural(por, 'порция', 'порции', 'порций') + ' · на сумму ' + money(sum) + '</p>' +
             (habit ? '<p class="agn__habit">' + habit + '</p>' : '') +
             '<div class="agn__list">' + L.map(function (x) { return againRow(x, d); }).join('') + '</div>' +

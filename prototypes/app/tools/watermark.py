@@ -354,6 +354,225 @@ def protect_dish(
     return sig_f, sig_t
 
 
+def apply_visible_logo_rgba(im: Image.Image, opacity: float = 0.30) -> Image.Image:
+    """Layer 1 for transparent RGBA dishes: bake neutral mid-grey clever.by logo into bottom-right
+    (margin_r=7.6%, margin_b=4.4%, height=4.3%, no shadow) so it reads subtly on BOTH pure white
+    light theme (~15% contrast) and dark theme (~13% contrast) without any SVG overlay.
+    """
+    rgba = im.convert("RGBA")
+    W, H = rgba.size
+    alpha_src = _get_logo_alpha()
+    lh = max(16, round(H * 0.043))
+    lw = max(36, round(lh * alpha_src.width / alpha_src.height))
+    margin_r = round(W * 0.058)
+    margin_b = round(H * 0.048)
+    x0 = max(0, W - lw - margin_r)
+    y0 = max(0, H - lh - margin_b)
+
+    logo_a = alpha_src.resize((lw, lh), Image.LANCZOS)
+    scaled_a = logo_a.point(lambda a: round(a * opacity))
+    overlay = Image.new("RGBA", (lw, lh), (124, 124, 124, 0))
+    overlay.putalpha(scaled_a)
+    return Image.alpha_composite(rgba, _paste_rgba(overlay, (W, H), (x0, y0)))
+
+
+def _paste_rgba(overlay: Image.Image, size: tuple[int, int], xy: tuple[int, int]) -> Image.Image:
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    layer.paste(overlay, xy)
+    return layer
+
+
+def apply_hidden_logo_rgba(im: Image.Image) -> Image.Image:
+    """Layer 2 for transparent RGBA dishes: subtle chroma shift ONLY inside opaque pixels (alpha >= 230)
+    near top-right quadrant so transparent corners stay 100% alpha=0 on dark theme.
+    """
+    rgba = im.convert("RGBA")
+    W, H = rgba.size
+    r_ch, g_ch, b_ch, a_ch = rgba.split()
+    ycbcr = Image.merge("RGB", (r_ch, g_ch, b_ch)).convert("YCbCr")
+    y_c, cb_c, cr_c = ycbcr.split()
+
+    alpha_src = _get_logo_alpha()
+    lw = max(80, round(W * 0.24))
+    lh = round(lw * alpha_src.height / alpha_src.width)
+    # Place inside upper-right pizza body so opaque crust/cheese carries the hidden chroma mark
+    x0 = max(0, round(W * 0.54))
+    y0 = max(0, round(H * 0.14))
+    logo_a = alpha_src.resize((lw, lh), Image.LANCZOS).filter(ImageFilter.GaussianBlur(max(0.5, lw / 420.0)))
+
+    la = logo_a.load()
+    ap = a_ch.load()
+    cbp, crp = cb_c.load(), cr_c.load()
+    for dy in range(lh):
+        yy = y0 + dy
+        if yy >= H:
+            break
+        for dx in range(lw):
+            xx = x0 + dx
+            if xx >= W:
+                break
+            if ap[xx, yy] >= 230:
+                a = la[dx, dy] / 255.0
+                if a > 0.01:
+                    cbp[xx, yy] = max(0, min(255, round(cbp[xx, yy] + 4.2 * a)))
+                    crp[xx, yy] = max(0, min(255, round(crp[xx, yy] - 4.2 * a)))
+
+    rgb_out = Image.merge("YCbCr", (y_c, cb_c, cr_c)).convert("RGB")
+    out = rgb_out.convert("RGBA")
+    out.putalpha(a_ch)
+    return out
+
+
+def embed_image_rgba(
+    im: Image.Image,
+    text: str = DEFAULT_TEXT,
+    key: str = DEFAULT_KEY,
+    strength: float = 15.0,
+) -> Image.Image:
+    """Layer 3 for transparent RGBA dishes: embed 2D-DCT watermark strictly inside opaque object pixels
+    (alpha >= 220), preserving exact transparent background & velvety alpha shadow untouched.
+    """
+    rgba = im.convert("RGBA")
+    W, H = rgba.size
+    a_orig = rgba.split()[3]
+    # Composite on neutral mid-grey for stable DCT projection independent of light/dark theme bg
+    comp = Image.alpha_composite(Image.new("RGBA", (W, H), (128, 128, 128, 255)), rgba).convert("YCbCr")
+    y_comp, _, _ = comp.split()
+    yp = _pixels(y_comp.resize((GRID, GRID), Image.BICUBIC))
+    ap_grid = _pixels(a_orig.resize((GRID, GRID), Image.BILINEAR))
+
+    bits = _payload_to_bits(text)
+    perm = _block_perm(key)
+    delta_grid = [0.0] * (GRID * GRID)
+
+    for k, blk_idx in enumerate(perm):
+        by = (blk_idx // BPR) * BLK
+        bx = (blk_idx % BPR) * BLK
+        # Only embed in blocks that are predominantly opaque object pixels
+        op_cnt = 0
+        for dy in range(BLK):
+            off = (by + dy) * GRID + bx
+            for dx in range(BLK):
+                if ap_grid[off + dx] >= 220:
+                    op_cnt += 1
+        if op_cnt < 48:
+            continue
+
+        bit = bits[k % N_BITS]
+        sign = 1.0 if bit == 1 else -1.0
+        sd = _block_std(yp, bx, by)
+        mask = 0.55 + 0.85 * min(1.0, sd / 26.0)
+
+        proj = 0.0
+        bi = 0
+        for dy in range(BLK):
+            off = (by + dy) * GRID + bx
+            for dx in range(BLK):
+                proj += yp[off + dx] * BASIS[bi]
+                bi += 1
+
+        s_eff = strength * mask
+        if (sign > 0 and proj >= s_eff) or (sign < 0 and proj <= -s_eff):
+            continue
+        diff = max(-s_eff * 1.4, min(s_eff * 1.4, sign * s_eff - proj))
+        bi = 0
+        for dy in range(BLK):
+            off = (by + dy) * GRID + bx
+            for dx in range(BLK):
+                if ap_grid[off + dx] >= 220:
+                    delta_grid[off + dx] += diff * BASIS[bi]
+                bi += 1
+
+    d_img = Image.new("F", (GRID, GRID))
+    d_img.putdata(delta_grid)
+    df = _pixels(d_img.resize((W, H), Image.BICUBIC))
+
+    rgb_raw = Image.merge("RGB", rgba.split()[:3]).convert("YCbCr")
+    y_orig, cb_orig, cr_orig = rgb_raw.split()
+    yo = _pixels(y_orig)
+    ao = _pixels(a_orig)
+    y_out = Image.new("L", (W, H))
+    y_out.putdata([
+        max(0, min(255, round(yv + dv))) if av >= 220 else yv
+        for yv, dv, av in zip(yo, df, ao)
+    ])
+    out_rgb = Image.merge("YCbCr", (y_out, cb_orig, cr_orig)).convert("RGB")
+    out = out_rgb.convert("RGBA")
+    out.putalpha(a_orig)
+    return out
+
+
+def protect_dish_rgba(
+    src_rgba: Image.Image,
+    out_full_path: str,
+    out_thumb_path: str | None = None,
+    text: str = DEFAULT_TEXT,
+    key: str = DEFAULT_KEY,
+    quality_full: int = 88,
+    quality_thumb: int = 86,
+) -> tuple[float, float]:
+    """Apply 3-layer protection to transparent RGBA WebP dish (modal + clean 640px grid thumb)
+    and verify Layer 3 DCT survives BOTH white (#FFF) and dark (#1F1C19) theme compositing!
+    """
+    clean = src_rgba.convert("RGBA")
+
+    full_ok = False
+    sig_f = 0.0
+    last_err = ""
+    for st_try in (15.0, 18.5, 22.0):
+        full = apply_hidden_logo_rgba(clean)
+        full = embed_image_rgba(full, text=text, key=key, strength=st_try)
+        full = apply_visible_logo_rgba(full, opacity=0.30)
+        save_image(full, out_full_path, quality=quality_full)
+
+        # Verify full image on BOTH white and dark backgrounds
+        f_im = Image.open(out_full_path).convert("RGBA")
+        sig_min = 999.0
+        ok_both = True
+        for bg_col in ((255, 255, 255, 255), (31, 28, 25, 255)):
+            comp = Image.alpha_composite(Image.new("RGBA", f_im.size, bg_col), f_im).convert("RGB")
+            t_f, ok_f, sf = verify_image(comp, key=key)
+            if not (ok_f and t_f == text.strip().lower()):
+                ok_both = False
+                last_err = f"bg={bg_col[:3]} got={t_f!r} CRC={ok_f} sig={sf:.2f}"
+                break
+            sig_min = min(sig_min, sf)
+        if ok_both:
+            sig_f = sig_min
+            full_ok = True
+            break
+    if not full_ok:
+        raise RuntimeError(f"RGBA full DCT verify failed for {out_full_path}: {last_err}")
+
+    sig_t = 0.0
+    if out_thumb_path:
+        thumb_base = clean.resize((THUMB_SIZE, THUMB_SIZE), Image.LANCZOS) if clean.size[0] > THUMB_SIZE else clean.copy()
+        thumb_ok = False
+        last_err_t = ""
+        for st_try in (15.0, 18.5, 22.0):
+            thumb = embed_image_rgba(thumb_base, text=text, key=key, strength=st_try)
+            save_image(thumb, out_thumb_path, quality=quality_thumb)
+            t_im = Image.open(out_thumb_path).convert("RGBA")
+            sig_min = 999.0
+            ok_both = True
+            for bg_col in ((255, 255, 255, 255), (31, 28, 25, 255)):
+                comp = Image.alpha_composite(Image.new("RGBA", t_im.size, bg_col), t_im).convert("RGB")
+                t_t, ok_t, st = verify_image(comp, key=key)
+                if not (ok_t and t_t == text.strip().lower()):
+                    ok_both = False
+                    last_err_t = f"bg={bg_col[:3]} got={t_t!r} CRC={ok_t} sig={st:.2f}"
+                    break
+                sig_min = min(sig_min, st)
+            if ok_both:
+                sig_t = sig_min
+                thumb_ok = True
+                break
+        if not thumb_ok:
+            raise RuntimeError(f"RGBA thumb DCT verify failed for {out_thumb_path}: {last_err_t}")
+
+    return sig_f, sig_t
+
+
 def protect_cover(
     src_im: Image.Image,
     out_cover_path: str,
