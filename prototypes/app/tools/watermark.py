@@ -138,14 +138,17 @@ def _block_std(yp: list[int], bx: int, by: int) -> float:
 
 
 def apply_visible_logo(im: Image.Image, opacity: float = 0.20) -> Image.Image:
-    """Layer 1: Bake monochrome clever.by logo into bottom-right corner (20% opacity, no shadow)."""
+    """Layer 1: Bake monochrome clever.by logo into bottom-right corner (20% opacity, no shadow).
+    margin_r=7.6% compensates for ~3.3% horizontal object-fit:cover crop in desktop .dish__stage
+    so the visible right inset (~24px) matches the rating pill's left inset (left: 24px).
+    """
     rgb = im.convert("RGB")
     W, H = rgb.size
     alpha_src = _get_logo_alpha()
     lh = max(16, round(H * 0.043))
     lw = max(36, round(lh * alpha_src.width / alpha_src.height))
-    margin_r = round(W * 0.043)
-    margin_b = round(H * 0.043)
+    margin_r = round(W * 0.076)
+    margin_b = round(H * 0.044)
     x0 = max(0, W - lw - margin_r)
     y0 = max(0, H - lh - margin_b)
 
@@ -171,16 +174,17 @@ def apply_hidden_logo(im: Image.Image) -> Image.Image:
     W, H = rgb.size
     alpha_src = _get_logo_alpha()
 
-    # For wide covers keep logo compact relative to height; for square dishes ~28% of width
+    # For wide covers keep logo compact relative to height; for square dishes ~26% of width
     if W > H * 1.25:
         lh = max(44, round(H * 0.14))
         lw = round(lh * alpha_src.width / alpha_src.height)
+        margin_r = round(W * 0.04)
     else:
-        lw = max(80, round(W * 0.28))
+        lw = max(80, round(W * 0.26))
         lh = round(lw * alpha_src.height / alpha_src.width)
+        margin_r = round(W * 0.065)
 
-    margin_r = round(W * 0.04)
-    margin_t = round(H * 0.04)
+    margin_t = round(H * 0.045)
     x0 = max(0, W - lw - margin_r)
     y0 = max(0, margin_t)
 
@@ -191,8 +195,8 @@ def apply_hidden_logo(im: Image.Image) -> Image.Image:
     avg_luma = sum(roi_luma) / max(1, len(roi_luma))
 
     la = logo_a.load()
-    if avg_luma > 225:
-        # Near-white studio background: avoid channel clipping at 255 by gently tinting R/G down (imperceptible cool micro-shift)
+    if avg_luma > 205:
+        # Very light / textured stone background: subtle anti-clip cool micro-shift (imperceptible to eyes, crisp in Cb-Cr)
         out = rgb.copy()
         px = out.load()
         for dy in range(lh):
@@ -201,13 +205,13 @@ def apply_hidden_logo(im: Image.Image) -> Image.Image:
                 if a > 0.01:
                     r, g, b = px[x0 + dx, y0 + dy]
                     px[x0 + dx, y0 + dy] = (
-                        max(0, round(r - 4.2 * a)),
-                        max(0, round(g - 1.2 * a)),
+                        max(0, round(r - 3.4 * a)),
+                        max(0, round(g - 0.9 * a)),
                         b,
                     )
         return out
 
-    # Normal / dark background: pure Cb/Cr shift (+4.8 / -4.8, zero Y shift)
+    # Normal / dark background: pure Cb/Cr shift (+4.2 / -4.2, zero Y shift)
     ycbcr = rgb.convert("YCbCr")
     y, cb, cr = ycbcr.split()
     cbp, crp = cb.load(), cr.load()
@@ -215,8 +219,8 @@ def apply_hidden_logo(im: Image.Image) -> Image.Image:
         for dx in range(lw):
             a = la[dx, dy] / 255.0
             if a > 0.01:
-                cbp[x0 + dx, y0 + dy] = max(0, min(255, round(cbp[x0 + dx, y0 + dy] + 4.8 * a)))
-                crp[x0 + dx, y0 + dy] = max(0, min(255, round(crp[x0 + dx, y0 + dy] - 4.8 * a)))
+                cbp[x0 + dx, y0 + dy] = max(0, min(255, round(cbp[x0 + dx, y0 + dy] + 4.2 * a)))
+                crp[x0 + dx, y0 + dy] = max(0, min(255, round(crp[x0 + dx, y0 + dy] - 4.2 * a)))
     return Image.merge("YCbCr", (y, cb, cr)).convert("RGB")
 
 
