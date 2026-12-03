@@ -7125,7 +7125,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '03.12 · 02:33';
+    var BUILD = '03.12 · 09:32';
 
     /* ── состояние ── */
     var S = {
@@ -10212,7 +10212,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function cityPromos() { return S.city === 'vitebsk' ? VITEBSK_PROMOS : PROMOS; }
     function promoCard(p) {
         // блюдо — вырезанное, без плашки, как пицца (img/u/promo-*: вырезано из фото, img/u/SOURCES.md): справа или из угла
-        var cut = IMG + 'u/promo-' + p.cut, prImg = p.img || ('pr-' + p.n), pv = p.img ? '?v=0212p4' : '', cls = p.kind ? 'promo--' + p.kind : 'promo--' + p.n;
+        var cut = IMG + 'u/promo-' + p.cut, prImg = p.img || ('pr-' + p.n), pv = p.img ? '?v=0212p5' : '', cls = p.kind ? 'promo--' + p.kind : 'promo--' + p.n;
         var media = FXV.promo === 'rich' ? '<img class="promo__rich" src="' + IMG + 'u/' + prImg + '.webp' + pv + '" srcset="' + IMG + 'u/' + prImg + '-s.webp' + pv + ' 320w, ' + IMG + 'u/' + prImg + '.webp' + pv + ' 640w" sizes="200px" alt="" decoding="async">' :
             p.img ? '<span class="promo__photo"><img src="' + IMG + 'u/' + prImg + '.webp' + pv + '" srcset="' + IMG + 'u/' + prImg + '-s.webp' + pv + ' 320w, ' + IMG + 'u/' + prImg + '.webp' + pv + ' 640w" sizes="116px" alt="" decoding="async"></span>' :
             p.pz ? '<img class="promo__pz" src="' + img(p.pz) + '" alt="">' : p.pep ? pepDisc({ cls: 'promo__pep is-bobbing', disc: 'var(--brand)' }) :
