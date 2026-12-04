@@ -11,6 +11,7 @@
 
 import glob
 import json
+import math
 import os
 import re
 import sys
@@ -431,6 +432,16 @@ def parse_contains(name_n, desc_n, sec_n):
         "сметан" in desc_n and any(w in name_n for w in ["драник", "блин", "сырник", "вареник", "пельмен", "борщ"])
     ):
         c.add("sour_cream")
+    if re.search(r"с\s+джемом|с\s+вареньем|со\s+сгущен|с\s+вареной\s+сгущен|с\s+шококрем|с\s+шоколадн\w*\s+паст|с\s+нутелл|с\s+топ?пинг|с\s+карамел|с\s+медом|с\s+мёдом", name_n):
+        c.add("sweet_dip")
+    if re.search(r"с\s+сырн\w*\s+соус", name_n):
+        c.add("sauce_cheese")
+    if re.search(r"с\s+кетчуп", name_n):
+        c.add("sauce_ketchup")
+    if re.search(r"с\s+чесночн\w*\s+соус", name_n):
+        c.add("sauce_garlic")
+    if re.search(r"с\s+соусом\s+барбекю|с\s+барбекю\s+соус", name_n):
+        c.add("sauce_bbq")
     if re.search(r"с\s+(?:черным\s+|ржаным\s+|чесночным\s+)?хлебом|с\s+гренками|с\s+пампушками|с\s+лавашом|в\s+лаваше", name_n):
         c.add("bread")
     if any(w in sec_n or w in name_n for w in ["комбо", "комплекс", "ланч", "бокс", "сет", "набор"]):
@@ -616,10 +627,10 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
 
     # ── B. РЕСТОРАНЫ И КАФЕ ──────────────────────────────────────────────────
     else:
-        # 1. Исключаемые технические позиции (упаковка, чаевые, салфетки)
+        # 1. Исключаемые технические позиции (упаковка, чаевые, салфетки, пустые ланч-боксы)
         if (
             re.search(r"чаев\w*\s+повар|влажн\w*\s+салфетк|упаковк\w*\s*$|контейнер", name_n)
-            or (re.search(r"ланч[\s-]*бокс\s*\(", name_n) and price <= 2.5)
+            or (re.search(r"^ланч[\s-]*бокс\b", name_n) and price <= 2.5)
         ):
             role, sub = "service_exclude", "excluded"
 
@@ -703,7 +714,8 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
 
         # 10. Соусы
         elif (
-            sec_n in ("соусы", "соус", "соуса", "соус к бортику", "соуса в соуснике")
+            (sec_n in ("соусы", "соус", "соуса", "соус к бортику", "соуса в соуснике")
+             and not re.search(r"\bсалат\b|\bчука\b", name_n))
             or (sec_n in ("топпинги", "дополнительно", "японский гарнир", "гарниры")
                 and re.search(r"соус|кетчуп|майонез|горчиц|барбекю|терияки|унаги|спайси|шрирач|чили|орехов|кунжут|сырн|чесноч|тартар|цезар|ранч|сацебел|аджик|ткемал|наршараб|васаби|имбир|соев|бруснич|кимчи|манго-маракуй|тейсти", name_n)
                 and not re.search(r"салат|чука|суп|палочк|фри|дольк|наггетс|крыл|стрипс|кревет|ролл|картофел", name_n)
@@ -737,17 +749,17 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
             else:
                 sub = "sauce_universal"
 
-        # 11. Напитки (горячие и холодные — включая Моккачино / Мокко / Макиато / Глясе!)
+        # 11. Напитки (горячие и холодные — включая Моккачино / Мокко / Макиато / Глясе, строго исключая газировки/воду/соки из горячих!)
         elif (
             any(w in sec_n for w in ["напитк", "соки", "морсы", "кофе", "коктейл", "бабл-ти", "бабл ти"])
-            or (re.search(r"\b(кока[\s-]*кол|coca|пепси|pepsi|фанта|fanta|спрайт|sprite|7up|миринд|швепс|schweppes|бонакв|bonaqua|боржоми|borjomi|натахтар|казбег|вода\s+|морс\b|квас\b|компот\b|айран\b|лимонад\b|бабл[\s-]*ти|сок\s+|американо|капучино|моккач\w*|мокко|латте|эспрессо|флэт\s*уайт|раф\b|макиато|глясе|чай\s+|какао|горяч\w*\s+напиток|молочн\w*\s+коктейл|милкшейк)", name_n)
+            or (re.search(r"\b(кока[\s-]*кол|coca|пепси|pepsi|фанта|fanta|спрайт|sprite|7up|миринд|швепс|schweppes|бонакв|bonaqua|дарид|боржоми|borjomi|натахтар|казбег|вода\s+|морс\b|квас\b|компот\b|айран\b|лимонад\b|бабл[\s-]*ти|сок\s+|американо|капучино|моккач\w*|мокко|латте|эспрессо|флэт\s*уайт|раф\b|макиато|глясе|чай\s+|какао|горяч\w*\s+напиток|молочн\w*\s+коктейл|милкшейк)", name_n)
                 and not re.search(r"торт|пирог|пицц|ролл|сет|комбо|суп|салат|блин|сырник|чизкейк|моти|десерт|бургер|шаурм|маринад|соус", name_n))
         ):
             if (
                 "горячие напитки" in sec_n
                 or sec_n == "кофе"
-                or re.search(r"американо|капучино|моккач\w*|мокко|латте|эспрессо|флэт\s*уайт|раф\b|макиато|глясе|какао|горяч\w*\s+(напиток|шоколад)|^чай\b|чай\s+(черн|зелен|фрукт|имбир|облепих|травян|мята)", name_n)
-            ) and not re.search(r"айс|ice|холодн|бабл|фраппе|тоник|лимонад|коктейл", name_n):
+                or re.search(r"американо|капучино|моккач\w*|мокко|латте|эспрессо|флэт\s*уайт|раф\b|макиато|глясе|какао|горяч\w*\s+(напиток|шоколад)|^чай\b|чай\s+(черн|зелен|фрукт|имбир|облепих|травян|мята|клюкв)", name_n)
+            ) and not re.search(r"айс|ice|холодн|бабл|фраппе|тоник|лимонад|коктейл|вода|бонакв|bonaqua|дарид|аква|кола|кока|пепси|фанта|спрайт|\bсок\b|рич|добрый|морс|компот|квас|пиво|энерг|газирован", name_n):
                 role = "drink_hot"
                 sub = "drink_tea" if ("чай" in name_n or "облепих" in name_n) else "drink_coffee"
             else:
@@ -758,7 +770,7 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
                     sub = "drink_milkshake"
                 elif re.search(r"морс|компот|квас", name_n):
                     sub = "drink_mors"
-                elif re.search(r"вода|бонакв|bonaqua|аура|aura|святой\s+источ|боржоми|borjomi", name_n):
+                elif re.search(r"вода|бонакв|bonaqua|дарид|аква\s*минер|фрост|аура|aura|святой\s+источ|боржоми|borjomi|набеглав", name_n):
                     sub = "drink_water"
                 elif re.search(r"сок|rich|рич|добрый|фреш|смузи", name_n):
                     sub = "drink_juice"
@@ -790,11 +802,11 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
             else:
                 sub = "dessert_other"
 
-        # 13. Супы
+        # 13. Супы (исключаем домстеры, чизи паи, салаты, сэндвичи, мидии и стейки с соусом том-ям/мисо!)
         elif (
-            any(w in sec_n for w in ["суп", "рамен"])
-            or (re.search(r"\b(суп|борщ|солянк|харчо|шурп|лагман|мастав|уха\b|окрошк|холодник|бульон|рамен|том[\s-]*ям|том[\s-]*кха|мисо|фо[\s-]*бо|крем[\s-]*суп|гаспач|минестроне|щи\b|рассольник)\b", name_n)
-                and not re.search(r"паста\s+«?том\s*ям|пицц|ролл|комбо|сет\b|набор\b", name_n))
+            (any(w in sec_n for w in ["суп", "рамен"]) and not re.search(r"лапша\s+быстрого", name_n))
+            or (re.search(r"\b(суп\w*|борщ|солянк|харчо|шурп|лагман|мастав|уха\b|окрошк|холодник|бульон|рамен|том[\s-]*ям|том[\s-]*кха|мисо|фо[\s-]*бо|крем[\s-]*суп|гаспач|минестроне|щи\b|рассольник)", name_n)
+                and not re.search(r"паста\s+«?том\s*ям|домстер|чизи\s*пай|салат|круассан|сэндвич|мидии|стейк|шаурм|бургер|донер|пицц|ролл|комбо|сет\b|набор\b|соус\w*\s+«?(?:том|мисо)|в\s+соусе\s+«?том", name_n))
         ):
             role = "soup"
             if re.search(r"рамен|мисо", name_n):
@@ -808,11 +820,12 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
             else:
                 sub = "soup_cream"
 
-        # 14. Салаты (включая Чука, но НЕ гункан чука!)
+        # 14. Салаты (включая Чука, но НЕ гункан чука и НЕ фри/наггетсы/сырные палочки/брускетты!)
         elif (
-            (any(w in sec_n for w in ["салат"]) and "боул" not in sec_n and "поке" not in sec_n and "закуск" not in sec_n)
+            (any(w in sec_n for w in ["салат"]) and "боул" not in sec_n and "поке" not in sec_n and "закуск" not in sec_n
+             and not re.search(r"фри\b|наггетс|сырн\w*\s+палоч|крыл|стрипс|кольц|брускетт", name_n))
             or (re.search(r"\bсалат\b|^чука\b|цезар|греческ|коул[\s-]*слоу|винегрет|оливье|капрезе|табуле|чичук|ачичук|тбилиси", name_n)
-                and not re.search(r"маки|гунка|нигир|пицц|шаурм|бургер|ролл|блин|сэндвич|круассан|пирог|соус", name_n))
+                and not re.search(r"маки|гунка|нигир|пицц|шаурм|бургер|ролл|блин|сэндвич|круассан|пирог|соус|брускетт", name_n))
         ):
             role = "salad"
             if re.search(r"чука|хияши|вакам|токийск|хару", name_n):
@@ -845,8 +858,8 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
             (any(w in sec_n for w in ["ролл", "урамаки", "маки", "татаки", "гунк", "нигир", "суши", "темпур", "запечен", "с лососем", "с угр", "с креветк", "с крабом", "онигир"])
              and slug not in ("burgerking", "tsypavitebsk", "pchela")
              and "шаурм" not in sec_n and "бургер-ролл" not in sec_n)
-            or (re.search(r"\b(ролл|филадельф|калифорн|канада|маки|урамаки|татаки|темпур|гунка|нигир|онигир|суши[\s-]*бургер|суши[\s-]*дог|суширрито|суши[\s-]*болл|сяке|унаги|дракон|бонито)\b", name_n)
-                and not re.search(r"крем[\s-]*ролл|спринг[\s-]*ролл|роллини|фиш\s+ролл|шримп\s+ролл|смоки[\s-]*ролл|шавоппер|чикен\s+ролл|цезарь\s+ролл|биф\s+ролл|шаурм", name_n))
+            or (re.search(r"\b(ролл\w*|филадельф|калифорн|канада\b|маки\b|урамаки|татаки|темпур|гунка|нигир|онигир|суши[\s-]*бургер|суши[\s-]*дог|суширрито|суши[\s-]*болл|сяке\b|унаги\b|дракон\b|бонито)", name_n)
+                and not re.search(r"крем[\s-]*ролл|спринг[\s-]*ролл|роллини|фиш\s+ролл|шримп\s+ролл|смоки[\s-]*ролл|шавоппер|чикен\s+ролл|цезарь\s+ролл|биф\s+ролл|шаурм|пицц|бургер|кревет\w*\s+в\s+темпур", name_n))
         ):
             role, cuisine = "main", "jp"
             if re.search(r"запеч|темпур|горяч|тепл|тёпл|татаки|жарен|хот\b|hot\b", sec_n + " " + name_n):
@@ -860,10 +873,18 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
         elif "поке" in sec_n or "боул" in sec_n or re.search(r"\bпоке\b|\bбоул\b", name_n):
             role, sub, cuisine = "main", "poke_bowl", "jp"
 
-        # 19. WOK / лапша / карри / пибимпап
+        # 19. Пицца / кальцоне / пидэ (проверяем ДО карри/вок, чтобы пицца «Чикен Карри» не ушла в индийское карри!)
+        elif (
+            (any(w in sec_n for w in ["пицц", "кальцоне", "пидэ", "от шефа"])
+             and (slug != "dominos_pizza" or sec_n in ("пиццы", "от шефа")))
+            or re.search(r"\b(пицц|пиццет|кальцоне|пидэ|маргарита|пепперони|четыре\s+сыра|4\s*сыра|5\s*сыров|гавайская|диавола|дьябола|кватро|капричоза)", name_n)
+        ) and not re.search(r"чебурек[\s-]*пицц|бургер|ролл|салат|соус|комбо|сет", name_n):
+            role, sub, cuisine = "main", "pizza", "it"
+
+        # 20. WOK / лапша / карри / пибимпап
         elif (
             any(w in sec_n for w in ["wok", "вок", "лапш", "пибимпап", "стир-фрай", "карри"])
-            or re.search(r"\b(wok|вок|пад\s*тай|pad\s*thai|удон|соба|фунчоз|рамен\s+жарен|пибимпап|стир[\s-]*фрай|жареный\s+рис|рис\s+с\s+кимчи|карри|масала|тикка|бирьяни|виндалу|корма)\b", name_n)
+            or re.search(r"\b(wok\b|вок\b|пад\s*тай|pad\s*thai|удон|соба\b|фунчоз|рамен\s+жарен|пибимпап|стир[\s-]*фрай|жареный\s+рис|рис\s+с\s+кимчи|карри|масала|тикка|бирьяни|виндалу|корма\b)", name_n)
         ):
             role = "main"
             if archetype == "indian" or re.search(r"карри|масала|тикка|бирьяни|корма|дал\b|панир|палак", name_n):
@@ -871,16 +892,8 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
             else:
                 sub, cuisine = "wok_noodle", "as"
 
-        # 20. Пицца / кальцоне / пидэ
-        elif (
-            (any(w in sec_n for w in ["пицц", "кальцоне", "пидэ", "от шефа"])
-             and (slug != "dominos_pizza" or sec_n in ("пиццы", "от шефа")))
-            or re.search(r"\b(пицц|пиццет|кальцоне|пидэ|маргарита|пепперони|четыре\s+сыра|4\s*сыра|5\s*сыров|гавайская|диавола|дьябола|кватро|капричоза)\b", name_n)
-        ) and not re.search(r"чебурек[\s-]*пицц|бургер|ролл|салат|соус|комбо|сет", name_n):
-            role, sub, cuisine = "main", "pizza", "it"
-
         # 21. Паста
-        elif "паст" in sec_n or re.search(r"\b(паста|карбонар|болоньез|тальятелл|фетучин|пенне|спагетти|лазанья|ризотто|равиоли)\b", name_n):
+        elif "паст" in sec_n or re.search(r"\b(паста|карбонар|болоньез|тальятелл|фетучин|пенне|спагетти|лазанья|ризотто|равиоли)", name_n):
             role, sub, cuisine = "main", "pasta", "it"
 
         # 22. Блины несладкие (проверяем ДО закусок, чтобы «Блинчики с говядиной» в Domino's получили сметану!)
@@ -907,16 +920,16 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
         # 24. Закуски и стартеры
         elif (
             any(w in sec_n for w in ["закуск", "снеки", "стартер", "фритюр", "гёдза", "брускетт", "пивная рубрика", "спринг-роллы", "креветки", "чикен дип"])
-            or re.search(r"\b(наггетс|стрипс|крыл|крылышк|сырн\w*\s+палоч|луков\w*\s+кольц|гёдза|гедза|эдамаме|битые\s+огурц|кимчи|спринг[\s-]*ролл|брускетт|гренк|начос|чипсы|кальмар\w*\s+в\s+кляр|креветк\w*\s+(?:в\s+темпур|в\s+кляр|темпур)|попкорн|сыр\s+фри|камамбер|тартар|карпаччо|антипасти|сырн\w*\s+тарелк|мясн\w*\s+тарелк|ассорти\s+закус|пхали|рулетик\w*\s+из\s+баклаж|самоса|пакора|цыбрик|роллини)\b", name_n)
-        ) and not re.search(r"шаурм|бургер|пицц|суп|борщ|шашлык|стейк|ланч[\s-]*бокс", name_n):
+            or re.search(r"\b(наггетс|стрипс|крыл\w*|сырн\w*\s+палоч|лососев\w*\s+палоч|луков\w*\s+кольц|гёдза|гедза|эдамаме|битые\s+огурц|кимчи|спринг[\s-]*ролл|брускетт|гренк|начос|чипсы|кальмар\w*\s+в\s+кляр|креветк\w*\s+(?:в\s+темпур|в\s+кляр|темпур)|попкорн|сыр\s+фри|камамбер|тартар|карпаччо|антипасти|сырн\w*\s+тарелк|мясн\w*\s+тарелк|ассорти\s+закус|пхали|рулетик\w*\s+из\s+баклаж|самоса|пакора|цыбрик|роллини)", name_n)
+        ) and not re.search(r"шаурм|бургер|пицц|суп|борщ|шашлык|стейк|ланч[\s-]*бокс|комбо|сет\b", name_n):
             role = "starter"
-            if re.search(r"гёдза|гедза|эдамаме|битые\s+огурц|кимчи|спринг|кревет.*темпур|карааге|креветочн\w*\s+чипс", name_n):
+            if re.search(r"гёдза|гедза|эдамаме|битые\s+огурц|кимчи|спринг|кревет.*(?:темпур|кляр)|карааге|креветочн\w*\s+чипс", name_n):
                 sub, cuisine = "asian_starter", "jp" if archetype in ("sushi", "multi_sushi_pizza") else "as"
             elif re.search(r"наггетс|стрипс|попкорн|чикен", name_n):
                 sub = "chicken_snack"
             elif re.search(r"крыл", name_n):
                 sub = "wings"
-            elif re.search(r"сырн\w*\s+палоч|сыр\s+фри|кольц|гренк|начос|чипс|цыбрик", name_n):
+            elif re.search(r"сырн\w*\s+палоч|лососев\w*\s+палоч|сыр\s+фри|кольц|гренк|начос|чипс|цыбрик", name_n):
                 sub = "fried_snack"
             elif re.search(r"брускетт|тартар|карпаччо|пхали|баклаж|тарелк|нарезк", name_n):
                 sub = "cold_starter"
@@ -926,16 +939,16 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
         # 25. Основные блюда
         else:
             role = "main"
-            if any(w in sec_n for w in ["шаурм", "донер", "бурум", "пита", "тортиль", "шаверм"]) or re.search(r"\b(шаурм|шаверм|донер|бурум|кебаб\s+в\s+лаваш|шавоппер|гирос)\b", name_n):
+            if any(w in sec_n for w in ["шаурм", "донер", "бурум", "пита", "тортиль", "шаверм"]) or re.search(r"\b(шаурм|шаверм|донер|бурум|кебаб\s+в\s+лаваш|шавоппер|гирос)", name_n):
                 sub, cuisine = "shawarma", "ff"
-            elif any(w in sec_n for w in ["бургер", "хот-дог", "ход-дог", "сэндвич", "панини", "буррито", "буритто", "чимичанг", "street-food", "фастфуд"]) or re.search(r"\b(бургер|чизбургер|гамбургер|воппер|ангус|биг\s+кинг|хот[\s-]*дог|френч[\s-]*дог|сэндвич|панини|буррито|чимичанг|кесадиль|тако|смоки[\s-]*ролл|фиш\s+ролл|шримп\s+ролл)\b", name_n):
+            elif any(w in sec_n for w in ["бургер", "хот-дог", "ход-дог", "сэндвич", "панини", "буррито", "буритто", "чимичанг", "street-food", "фастфуд"]) or re.search(r"\b(бургер|чизбургер|гамбургер|воппер|ангус|биг\s+кинг|хот[\s-]*дог|френч[\s-]*дог|сэндвич|панини|буррито|чимичанг|кесадиль|тако\b|смоки[\s-]*ролл|фиш\s+ролл|шримп\s+ролл)", name_n):
                 sub = "burger" if re.search(r"бургер|воппер|ангус|биг\s+кинг|чикен\s+пармезан", name_n) or "бургер" in sec_n else "hotdog_sandwich"
                 cuisine = "ff"
             elif "хинкал" in sec_n or "хинкал" in name_n:
                 sub, cuisine = "khinkali", "ge"
             elif "хачапур" in sec_n or "хачапур" in name_n or "кубдари" in name_n:
                 sub, cuisine = "khachapuri", "ge"
-            elif any(w in sec_n for w in ["шашлык", "мангал", "гриль", "хоспер", "рёбр", "ребр", "стейк", "барбекю"]) or re.search(r"\b(шашлык|люля|стейк|рёбр|ребр|оджахури|чашушули|чкмерули|долма|говурма|кюфта)\b", name_n):
+            elif any(w in sec_n for w in ["шашлык", "мангал", "гриль", "хоспер", "рёбр", "ребр", "стейк", "барбекю"]) or re.search(r"\b(шашлык|люля|стейк|рёбр|ребр|оджахури|чашушули|чкмерули|долма|говурма|кюфта)", name_n):
                 sub = "grill_shashlik"
                 if archetype in ("georgian_caucasian", "uzbek_plov") or "грузин" in sec_n or "азербайдж" in sec_n:
                     cuisine = "ge"
@@ -945,10 +958,10 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
                 sub, cuisine = "plov", "ge"
             elif "драник" in sec_n or "драник" in name_n or "бульба" in sec_n or "колдун" in name_n or "мачанк" in name_n:
                 sub, cuisine = "draniki", "by"
-            elif any(w in sec_n for w in ["пельмен", "вареник"]) or re.search(r"\b(пельмен|вареник|цзяоцзы|манты)\b", name_n):
+            elif any(w in sec_n for w in ["пельмен", "вареник"]) or re.search(r"\b(пельмен|вареник|цзяоцзы|манты)", name_n):
                 sub = "pelmeni_vareniki"
                 cuisine = "as" if "цзяоцзы" in name_n else "by"
-            elif any(w in sec_n for w in ["чебурек", "пирож", "пирог", "выпечк", "слойк", "багет"]) or re.search(r"\b(чебурек|пирог|пирожок|самса|беляш|смаженк|сосиска\s+в\s+тесте)\b", name_n):
+            elif any(w in sec_n for w in ["чебурек", "пирож", "пирог", "выпечк", "слойк", "багет"]) or re.search(r"\b(чебурек|пирог|пирожок|самса|беляш|смаженк|сосиска\s+в\s+тесте)", name_n):
                 sub = "cheburek_pie"
                 cuisine = "ge" if "хачапур" in name_n else "by"
             elif any(w in sec_n for w in ["завтрак", "бранч"]):
@@ -979,6 +992,8 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
         diet = "vegan"
     elif "вегетариан" in sec_n or "veg" in tags or "вегетариан" in name_n:
         diet = "veg"
+    elif RE_FISH.search(name_n) and not re.search(r"свинин|говядин|баранин|телятин|бекон|ветчин|колбас|куриц|курин|курочк", name_n):
+        diet = "fish"
     elif RE_MEAT.search(name_n):
         diet = "meat"
     elif RE_FISH.search(name_n):
@@ -1058,6 +1073,11 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
     rating = float(d.get("rating") or 0)
     votes = int(d.get("votes") or 0)
     has_opts = bool(d.get("sizes"))
+    is_plain_water = (
+        role == "drink_cold"
+        and sub == "drink_water"
+        and not re.search(r"боржоми|borjomi|набеглав|саирме", name_n)
+    )
 
     qual = 1.0
     if has_pic:
@@ -1068,18 +1088,18 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
         qual *= 1.12
     if is_sale:
         qual *= 1.08
+    # Плавная популярность по реальным голосам clever.by (105/127 заведений имеют реальные votes!)
+    if votes > 0:
+        qual *= 1.0 + min(0.22, 0.055 * math.log1p(votes))
     if votes >= 3:
         bayes = (rating * votes + 4.5 * 5) / (votes + 5)
-        if bayes >= 4.7:
-            qual *= 1.10
-        elif bayes >= 4.55:
-            qual *= 1.04
+        if bayes >= 4.75:
+            qual *= 1.06
         elif bayes < 4.0:
-            qual *= 0.85
-    if votes >= 20:
-        qual *= 1.05
+            qual *= 0.84
 
-    friction = 0.93 if has_opts else 1.05
+    # Мягкий tie-breaker для 1-tap: выбор размера пиццы или 0,5/1 л Колы не должен проигрывать Бонакве!
+    friction = 0.98 if has_opts else 1.02
 
     return {
         "id": did,
@@ -1105,6 +1125,8 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
         "is_pop": is_pop,
         "is_sale": is_sale,
         "has_opts": has_opts,
+        "votes": votes,
+        "is_plain_water": is_plain_water,
     }
 
 
@@ -1113,13 +1135,13 @@ def classify_dish(slug, archetype, sec_name, did, d, rest_median_price):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 BASE_ROLE_MATRIX = {
-    ("main", "service_kit"): (1.05, "S", "sk"),
-    ("main", "service_condiment"): (0.86, "S", "sc"),
-    ("main", "service_cutlery"): (0.78, "S", "ct"),
-    ("main", "sauce_savory"): (0.82, "C", "dp"),
+    ("main", "service_kit"): (1.06, "S", "sk"),
+    ("main", "service_condiment"): (0.98, "S", "sc"),
+    ("main", "service_cutlery"): (0.84, "S", "ct"),
+    ("main", "sauce_savory"): (0.80, "C", "dp"),
     ("main", "sauce_cream"): (0.88, "C", "cr"),
-    ("main", "sauce_sweet"): (0.78, "C", "sw"),
-    ("main", "addon_mod"): (0.74, "U", "ad"),
+    ("main", "sauce_sweet"): (0.76, "C", "sw"),
+    ("main", "addon_mod"): (0.72, "U", "ad"),
     ("main", "bread"): (0.76, "A", "br"),
     ("main", "drink_cold"): (0.84, "B", "dr"),
     ("main", "drink_hot"): (0.44, "B", "hc"),
@@ -1127,13 +1149,13 @@ BASE_ROLE_MATRIX = {
     ("main", "starter"): (0.72, "A", "st"),
     ("main", "salad"): (0.69, "A", "sl"),
     ("main", "soup"): (0.64, "M", "sp"),
-    ("main", "dessert"): (0.63, "D", "ds"),
-    ("main", "main"): (0.42, "P", "fc"),
+    ("main", "dessert"): (0.64, "D", "ds"),
+    ("main", "main"): (0.44, "P", "fc"),
 
     ("soup", "bread"): (0.90, "A", "br"),
     ("soup", "sauce_cream"): (0.92, "C", "cr"),
     ("soup", "service_cutlery"): (0.84, "S", "ct"),
-    ("soup", "main"): (0.80, "M", "mc"),
+    ("soup", "main"): (0.82, "M", "mc"),
     ("soup", "salad"): (0.74, "A", "sl"),
     ("soup", "starter"): (0.76, "A", "st"),
     ("soup", "drink_cold"): (0.68, "B", "dr"),
@@ -1142,7 +1164,7 @@ BASE_ROLE_MATRIX = {
     ("soup", "dessert"): (0.58, "D", "ds"),
     ("soup", "sauce_savory"): (0.44, "C", "dp"),
 
-    ("salad", "main"): (0.82, "M", "mc"),
+    ("salad", "main"): (0.84, "M", "mc"),
     ("salad", "soup"): (0.78, "M", "sp"),
     ("salad", "bread"): (0.74, "A", "br"),
     ("salad", "drink_cold"): (0.76, "B", "dr"),
@@ -1150,12 +1172,12 @@ BASE_ROLE_MATRIX = {
     ("salad", "starter"): (0.66, "A", "st"),
     ("salad", "service_cutlery"): (0.76, "S", "ct"),
     ("salad", "dessert"): (0.62, "D", "ds"),
-    ("salad", "sauce_savory"): (0.48, "C", "dp"),
+    ("salad", "sauce_savory"): (0.50, "C", "dp"),
     ("salad", "side"): (0.54, "A", "sd"),
 
-    ("starter", "sauce_savory"): (0.88, "C", "dp"),
+    ("starter", "sauce_savory"): (0.86, "C", "dp"),
     ("starter", "drink_cold"): (0.84, "B", "dr"),
-    ("starter", "main"): (0.76, "M", "mc"),
+    ("starter", "main"): (0.82, "M", "mc"),
     ("starter", "side"): (0.72, "A", "sd"),
     ("starter", "salad"): (0.64, "A", "sl"),
     ("starter", "soup"): (0.62, "M", "sp"),
@@ -1163,13 +1185,13 @@ BASE_ROLE_MATRIX = {
     ("starter", "dessert"): (0.56, "D", "ds"),
     ("starter", "starter"): (0.50, "P", "fc"),
     ("starter", "service_kit"): (0.76, "S", "sk"),
-    ("starter", "service_condiment"): (0.68, "S", "sc"),
+    ("starter", "service_condiment"): (0.72, "S", "sc"),
     ("starter", "service_cutlery"): (0.72, "S", "ct"),
-    ("starter", "addon_mod"): (0.70, "U", "ad"),
+    ("starter", "addon_mod"): (0.68, "U", "ad"),
 
-    ("side", "sauce_savory"): (0.90, "C", "dp"),
-    ("side", "addon_mod"): (0.85, "U", "ad"),
-    ("side", "main"): (0.84, "M", "mc"),
+    ("side", "sauce_savory"): (0.88, "C", "dp"),
+    ("side", "addon_mod"): (0.82, "U", "ad"),
+    ("side", "main"): (0.86, "M", "mc"),
     ("side", "drink_cold"): (0.80, "B", "dr"),
     ("side", "starter"): (0.74, "A", "st"),
     ("side", "salad"): (0.70, "A", "sl"),
@@ -1178,41 +1200,44 @@ BASE_ROLE_MATRIX = {
     ("side", "dessert"): (0.54, "D", "ds"),
     ("side", "bread"): (0.54, "A", "br"),
 
-    ("dessert", "drink_hot"): (0.92, "B", "hc"),
+    ("dessert", "main"): (0.90, "M", "mc"),
+    ("dessert", "drink_hot"): (0.88, "B", "hc"),
     ("dessert", "drink_cold"): (0.76, "B", "dr"),
-    ("dessert", "sauce_sweet"): (0.80, "C", "sw"),
-    ("dessert", "sauce_cream"): (0.72, "C", "cr"),
+    ("dessert", "starter"): (0.72, "A", "st"),
+    ("dessert", "side"): (0.68, "A", "sd"),
+    ("dessert", "sauce_cream"): (0.68, "C", "cr"),
     ("dessert", "dessert"): (0.64, "P", "fc"),
+    ("dessert", "sauce_sweet"): (0.62, "C", "sw"),
     ("dessert", "gift_extra"): (0.84, "G", "gf"),
-    ("dessert", "main"): (0.42, "M", "mc"),
 
-    ("drink_hot", "dessert"): (0.92, "D", "ds"),
-    ("drink_hot", "main"): (0.72, "M", "mc"),
-    ("drink_hot", "starter"): (0.64, "A", "st"),
-    ("drink_hot", "side"): (0.56, "A", "sd"),
+    ("drink_hot", "dessert"): (0.90, "D", "ds"),
+    ("drink_hot", "main"): (0.82, "M", "mc"),
+    ("drink_hot", "starter"): (0.68, "A", "st"),
+    ("drink_hot", "side"): (0.58, "A", "sd"),
     ("drink_hot", "salad"): (0.54, "A", "sl"),
     ("drink_hot", "drink_cold"): (0.36, "B", "dr"),
 
-    ("drink_cold", "main"): (0.84, "M", "mc"),
+    ("drink_cold", "main"): (0.88, "M", "mc"),
     ("drink_cold", "starter"): (0.78, "A", "st"),
-    ("drink_cold", "side"): (0.72, "A", "sd"),
+    ("drink_cold", "side"): (0.74, "A", "sd"),
     ("drink_cold", "dessert"): (0.70, "D", "ds"),
     ("drink_cold", "salad"): (0.62, "A", "sl"),
     ("drink_cold", "drink_cold"): (0.46, "P", "fc"),
 
     ("bread", "soup"): (0.84, "M", "sp"),
-    ("bread", "main"): (0.82, "M", "mc"),
+    ("bread", "main"): (0.86, "M", "mc"),
     ("bread", "sauce_savory"): (0.74, "C", "dp"),
     ("bread", "salad"): (0.70, "A", "sl"),
     ("bread", "drink_cold"): (0.68, "B", "dr"),
-    ("sauce_savory", "main"): (0.85, "M", "mc"),
+    ("sauce_savory", "main"): (0.88, "M", "mc"),
     ("sauce_savory", "starter"): (0.82, "A", "st"),
     ("sauce_savory", "side"): (0.80, "A", "sd"),
     ("sauce_savory", "drink_cold"): (0.68, "B", "dr"),
-    ("sauce_cream", "main"): (0.86, "M", "mc"),
+    ("sauce_cream", "main"): (0.88, "M", "mc"),
     ("sauce_cream", "soup"): (0.82, "M", "sp"),
     ("sauce_cream", "dessert"): (0.72, "D", "ds"),
     ("sauce_sweet", "dessert"): (0.88, "D", "ds"),
+    ("sauce_sweet", "main"): (0.74, "M", "mc"),
     ("sauce_sweet", "drink_hot"): (0.76, "B", "hc"),
     ("addon_mod", "main"): (0.88, "M", "mc"),
     ("addon_mod", "side"): (0.78, "A", "sd"),
@@ -1220,9 +1245,9 @@ BASE_ROLE_MATRIX = {
     ("service_kit", "main"): (0.90, "M", "mc"),
     ("service_kit", "drink_cold"): (0.72, "B", "dr"),
     ("service_kit", "starter"): (0.70, "A", "st"),
-    ("service_condiment", "main"): (0.88, "M", "mc"),
-    ("service_condiment", "service_condiment"): (0.74, "S", "sc"),
-    ("service_condiment", "service_cutlery"): (0.70, "S", "ct"),
+    ("service_condiment", "main"): (0.90, "M", "mc"),
+    ("service_condiment", "service_condiment"): (0.88, "S", "sc"),
+    ("service_condiment", "service_cutlery"): (0.78, "S", "ct"),
     ("service_condiment", "drink_cold"): (0.68, "B", "dr"),
     ("service_cutlery", "main"): (0.88, "M", "mc"),
     ("service_cutlery", "soup"): (0.82, "M", "sp"),
@@ -1343,17 +1368,22 @@ def is_eligible(src, tgt, archetype):
         if sc == "jp" or sr == "dessert":
             return False
 
-    # 4. Изоляция азиатских и кавказских соусов
-    if tr == "sauce_savory" and ts == "sauce_asian":
-        if sc in ("it", "ge", "by", "in") or sr == "dessert":
+    # 4. Изоляция азиатских и кавказских соусов + японского Чука на пицце + исключение уже встроенного соуса того же вкуса
+    if ts == "chuka" and sc in ("it", "ge", "by", "in"):
+        return False
+    if tr == "sauce_savory":
+        if ts in src["contains"]:
             return False
-    if tr == "sauce_savory" and ts == "sauce_caucasian":
-        if sc == "jp" or sr == "dessert":
+        if ts == "sauce_asian" and (sc in ("it", "ge", "by", "in") or sr == "dessert"):
+            return False
+        if ts == "sauce_caucasian" and (sc == "jp" or sr == "dessert"):
             return False
 
-    # 5. Сладкие соусы/джемы/сгущёнка — ТОЛЬКО к десертам, сладким блинам, завтракам и горячим напиткам!
+    # 5. Сладкие соусы/джемы/сгущёнка — ТОЛЬКО к десертам, сладким блинам, завтракам и горячим напиткам (и НЕ если блюдо уже с джемом/сгущёнкой/шококремом!)
     if tr == "sauce_sweet":
         if not (sr == "dessert" or ss in ("bliny_sweet", "breakfast") or sr == "drink_hot"):
+            return False
+        if "sweet_dip" in src["contains"]:
             return False
 
     # 6. Сметана — ТОЛЬКО к супам (не азиатским), драникам, пельменям, вареникам, блинам, сырникам, завтракам!
@@ -1382,13 +1412,12 @@ def is_eligible(src, tgt, archetype):
     if ts == "fries_seasoning" and ss != "fries":
         return False
 
-    # 9. К десертам и сладкому — никаких несладких соусов, супов, хлеба, мяса
+    # 9. К десертам — никаких несладких соусов-дипов, хлеба, суши-приправ и приправ к фри;
+    #    но ОСНОВНЫЕ БЛЮДА (пицца, бургер, ролл, горячее) и закуски РАЗРЕШЕНЫ — чтобы гость, начавший с десерта (напр. байтсов), мог собрать полноценный заказ!
     if sr == "dessert" or src["taste"] == "sweet":
         if tr in ("sauce_savory", "soup", "bread", "service_kit", "service_condiment") or ts in ("garlic_bread", "fries_seasoning", "chopsticks"):
             return False
         if tr == "addon_mod" and tgt["diet"] in ("meat", "poultry", "fish"):
-            return False
-        if sr == "dessert" and tr == "main" and archetype not in ("bakery_pancakes", "burger_fastfood", "shawarma"):
             return False
 
     # 10. В супермаркетах: сладкие йогурты и сладкую выпечку не мешаем с колбасой, рыбой и зеленью!
@@ -1464,22 +1493,21 @@ def score_pair(src, tgt, archetype, rest_stats):
             if ss == "sushi_set" and ts == "sushi_kit_max":
                 mult *= 1.32  # Большому сету — «Комплект Макси» строго #1!
             elif ss == "sushi_set" and ts == "sushi_kit_std":
-                mult *= 1.05
+                mult *= 1.02 if rest_stats["has_sushi_kit_max"] else 1.24
             elif ss != "sushi_set" and ts == "sushi_kit_max":
-                mult *= 0.62
+                mult *= 0.58
             else:
                 mult *= 1.24
         elif tr == "service_condiment":
-            if rest_stats["has_sushi_kit"]:
-                mult *= 0.72
+            # Соевый, имбирь и васаби вразнобой — топ-продаваемые позиции (многие берут только соевый + имбирь без васаби!)
             if ts == "soy":
-                mult *= 1.15
+                mult *= 1.22
             elif ts == "ginger":
-                mult *= 1.02
+                mult *= 1.14
             elif ts == "wasabi":
-                mult *= 0.96
+                mult *= 1.02
         elif tr == "service_cutlery" and ts == "chopsticks":
-            mult *= 1.10
+            mult *= 1.16
         elif tr == "salad" and ts == "chuka":
             mult *= 1.26
         elif tr == "soup" and ts in ("ramen_miso", "tomyum_asian"):
@@ -1489,14 +1517,18 @@ def score_pair(src, tgt, archetype, rest_stats):
         elif tr == "side" and ts == "fries":
             mult *= 0.42  # Фри к суши — слабая пара!
         elif tr == "sauce_savory" and ts == "sauce_asian":
-            mult *= 1.06
+            # Ореховый/кунжутный — классическая заправка для Чуки, а к роллам — опциональный соус позади базы и Спайси/Унаги
+            if tgt["fam"] == "nut_sc":
+                mult *= 0.80
+            else:
+                mult *= 0.96
         elif tr == "main":
             if ss == "roll_cold" and ts == "roll_hot":
-                base, edge, reason = 0.74, "P", "hc2"
-                mult *= 1.12
+                base, edge, reason = 0.76, "P", "hc2"
+                mult *= 1.14
             elif ss == "roll_hot" and ts == "roll_cold":
-                base, edge, reason = 0.74, "P", "hc2"
-                mult *= 1.12
+                base, edge, reason = 0.76, "P", "hc2"
+                mult *= 1.14
             elif ss == "sushi_set" and ts == "sushi_set":
                 mult *= 0.30
             elif ss == ts:
@@ -1511,8 +1543,8 @@ def score_pair(src, tgt, archetype, rest_stats):
             elif tc != "jp":
                 mult *= 0.48
         elif tr == "drink_cold":
-            if ts in ("drink_cola", "drink_water", "drink_lemonade", "drink_bubble", "drink_juice"):
-                mult *= 1.10
+            if ts in ("drink_cola", "drink_lemonade", "drink_bubble", "drink_juice"):
+                mult *= 1.12
         elif tr == "drink_hot" and ts == "drink_tea":
             mult *= 1.25
         elif tr == "drink_hot" and ts == "drink_coffee":
@@ -1811,11 +1843,30 @@ def score_pair(src, tgt, archetype, rest_stats):
         elif sr == "groc_ready" and ts in ("bread", "salad_veggie", "beverage"):
             mult *= 1.16
 
-    # ── 2. СЕНСОРНЫЙ И ВКУСОВОЙ БАЛАНС ───────────────────────────────────────
+    # ── 1M. Спецсвязи: Чука -> ореховый соус, Соевый <-> Имбирь, Десерт -> Основное блюдо ──
+    if ss == "chuka" and tr == "sauce_savory" and tgt["fam"] == "nut_sc":
+        mult *= 1.42  # Ореховый соус — классическая заправка для салата Чука!
+    if sr == "service_condiment" and tr == "service_condiment":
+        if ss == "soy" and ts == "ginger":
+            mult *= 1.20
+        elif ss == "ginger" and ts == "soy":
+            mult *= 1.24
+    if sr == "dessert" and rest_stats["is_meal_venue"]:
+        if tr == "main":
+            mult *= 1.18
+            if tgt["scale"] == "share" and tgt["price"] >= 42.0:
+                mult *= 0.65  # К десерту рекомендуем хит-пиццу/бургер/ролл, а не гигантский сет за 90 BYN!
+        elif tr == "sauce_sweet" and tgt["price"] <= 2.0:
+            mult *= 0.72  # Мелкий джем за 0,99 не должен перебивать пиццу или капучино!
+
+    # ── 2. СЕНСОРНЫЙ И ВКУСОВОЙ БАЛАНС + ШТРАФ ОБЫЧНОЙ ВОДЫ ПРОТИВ ВКУСОВЫХ НАПИТКОВ ──
+    if tgt["is_plain_water"] and rest_stats["has_flavor_drinks"]:
+        mult *= 0.66  # Обычная Бонаква/Дарида не должна обгонять Колу, Фанту, Лимонад, Морс, Сок или Чай!
+
     if src["taste"] == "spicy":
         if tr == "drink_cold":
             mult *= 1.16
-            if ts in ("drink_milkshake", "drink_lemonade", "drink_water", "drink_cola", "drink_bubble"):
+            if ts in ("drink_milkshake", "drink_lemonade", "drink_cola", "drink_bubble"):
                 mult *= 1.08
         elif tr == "sauce_savory" and ts in ("sauce_garlic", "sauce_cheese"):
             mult *= 1.12
@@ -1848,6 +1899,15 @@ def score_pair(src, tgt, archetype, rest_stats):
         mult *= 0.32
 
     # ── 4. СООТВЕТСТВИЕ МАСШТАБА ПОРЦИИ (solo vs share) ─────────────────────
+    p_src = max(src["price"], 1.0)
+    p_tgt = max(tgt["price"], 0.1)
+    ratio = p_tgt / p_src
+    is_building_up = (
+        sr in ("drink_cold", "drink_hot", "sauce_savory", "sauce_cream", "sauce_sweet", "bread", "side", "starter", "salad", "service_kit", "service_condiment", "service_cutlery", "addon_mod")
+        or (sr == "dessert" and rest_stats["is_meal_venue"])
+        or p_src < 9.0
+    )
+
     if src["scale"] == "share":
         if tr == "drink_cold":
             if re.search(r"1[.,]5\s*л|2\s*л|\b1\s*л\b|1000\s*мл|900\s*мл", tgt["name_n"]):
@@ -1858,18 +1918,23 @@ def score_pair(src, tgt, archetype, rest_stats):
             mult *= 1.10
     elif src["scale"] == "solo":
         if tgt["scale"] == "share" and tr not in ("flower_gift", "dessert"):
-            mult *= 0.48  # Одиночному кофе или бургеру не подсовывать Кинг Букет XXL!
+            # Обычную пиццу 25–34 BYN к десерту/напитку НЕ режем — режем только гигантские сеты/бакеты!
+            if not (is_building_up and ts == "pizza" and tgt["price"] <= 34.0):
+                mult *= 0.48
 
-    # ── 5. ЦЕНОВОЕ ЯКОРЕНИЕ («ПРАВИЛО 25%») ──────────────────────────────────
-    p_src = max(src["price"], 1.0)
-    p_tgt = max(tgt["price"], 0.1)
-    ratio = p_tgt / p_src
-    is_building_up = sr in ("drink_cold", "drink_hot", "sauce_savory", "sauce_cream", "sauce_sweet", "bread", "side", "service_kit", "service_condiment", "service_cutlery", "addon_mod") or p_src < 9.0
-
+    # ── 5. ЦЕНОВОЕ ЯКОРЕНИЕ («ПРАВИЛО 25%» + ANCHOR-UP ПРИ НЕПОЛНОЙ КОРЗИНЕ) ──
     if tr in ("service_kit", "service_condiment", "service_cutlery", "sauce_savory", "sauce_cream", "sauce_sweet", "addon_mod", "bread"):
-        price_m = 1.10 if (ratio <= 0.40 or p_tgt <= 5.5) else (0.96 if ratio <= 0.72 else 0.80)
+        if is_building_up and sr in ("dessert", "drink_cold", "drink_hot") and tr in ("sauce_sweet", "addon_mod") and p_tgt <= 2.5:
+            price_m = 0.68  # Не забивать полку 0,99-рублёвыми мелочами, когда в корзине ещё нет основного блюда!
+        else:
+            price_m = 1.10 if (ratio <= 0.40 or p_tgt <= 5.5) else (0.96 if ratio <= 0.72 else 0.80)
     elif is_building_up:
-        price_m = 1.06 if p_tgt <= max(24.0, rest_stats["median_price"] * 1.25) else 0.72
+        if tr == "main":
+            price_m = 1.12 if p_tgt <= max(32.0, rest_stats["median_price"] * 1.55) else 0.76
+        elif tr in ("starter", "side") and p_tgt >= 6.0:
+            price_m = 1.06
+        else:
+            price_m = 1.04 if p_tgt <= max(24.0, rest_stats["median_price"] * 1.25) else 0.72
     else:
         if 0.08 <= ratio <= 0.42:
             price_m = 1.10
@@ -1900,14 +1965,14 @@ def score_pair(src, tgt, archetype, rest_stats):
     return (prob, edge, reason)
 
 
-def select_diverse_links(src, scored_candidates, max_k=10):
+def select_diverse_links(src, scored_candidates, max_k=14):
     if not scored_candidates:
         return []
 
-    scored_candidates.sort(key=lambda x: (-x["prob"], x["tgt"]["price"], x["tgt"]["id"]))
+    scored_candidates.sort(key=lambda x: (-x["prob"], -x["tgt"]["votes"], x["tgt"]["price"], x["tgt"]["id"]))
 
     avail_roles = set(c["tgt"]["role"] for c in scored_candidates if c["prob"] >= 40)
-    role_cap = 2 if len(avail_roles) >= 3 else (3 if len(avail_roles) == 2 else max_k)
+    multi_role = len(avail_roles) >= 3
     fam_cap = 1
 
     chosen = []
@@ -1915,53 +1980,72 @@ def select_diverse_links(src, scored_candidates, max_k=10):
     used_fams = Counter()
     used_names = set()
 
-    # Проход 1: диверсифицированный каркас (макс. 1 на роль для первых слотов + 1 на flavor_family)
+    def role_limit(role_name):
+        if role_name == "service_kit":
+            return 1
+        if role_name == "service_condiment":
+            return 3  # Соевый + Имбирь + Васаби вразнобой ВСЕГДА доступны рядом с набором!
+        if role_name == "sauce_sweet":
+            return 1  # Никогда два одинаковых джема/топпинга!
+        if role_name == "main":
+            return 4 if (src["role"] != "main" or len(avail_roles) <= 3) else 3
+        if role_name in ("drink_cold", "drink_hot"):
+            return 2 if multi_role else max_k
+        return 2 if multi_role else (3 if len(avail_roles) == 2 else max_k)
+
+    def drink_limit_hit(role_name):
+        if role_name not in ("drink_cold", "drink_hot"):
+            return False
+        if not multi_role:
+            return False
+        return (used_roles["drink_cold"] + used_roles["drink_hot"]) >= 2
+
+    # Проход 1: строгий диверсифицированный каркас — строго по 1 сильнейшему кандидату на роль
+    # (плюс все 3 отдельных суши-комплимента: соевый, имбирь, васаби). БЕЗ переключения внутри цикла!
     for c in scored_candidates:
         if len(chosen) >= max_k:
             break
         t = c["tgt"]
+        r = t["role"]
         if t["base_name"] in used_names:
             continue
-        if used_roles[t["role"]] >= 1 and len(avail_roles) >= 4 and len(chosen) < min(5, len(avail_roles)):
+        if drink_limit_hit(r):
             continue
-        if used_roles[t["role"]] >= role_cap:
+        if used_roles[r] >= role_limit(r):
+            continue
+        if r != "service_condiment" and used_roles[r] >= 1:
             continue
         if used_fams[t["fam"]] >= fam_cap:
             continue
-        if t["role"] == "service_condiment" and used_roles["service_kit"] >= 1:
-            continue
-        if t["role"] == "service_kit" and used_roles["service_kit"] >= 1:
-            continue
         chosen.append(c)
-        used_roles[t["role"]] += 1
+        used_roles[r] += 1
         used_fams[t["fam"]] += 1
         used_names.add(t["base_name"])
 
-    # Проход 2: добор до max_k с сохранением fam_cap=1 для номерных серий
+    # Проход 2: добор до max_k (14 связей) с сохранением fam_cap=1 и строгими лимитами на напитки/джемы
     for c in scored_candidates:
         if len(chosen) >= max_k:
             break
         t = c["tgt"]
+        r = t["role"]
         if any(x["tgt"]["id"] == t["id"] for x in chosen):
             continue
         if t["base_name"] in used_names:
             continue
-        if used_roles[t["role"]] >= role_cap:
+        if drink_limit_hit(r):
+            continue
+        if used_roles[r] >= role_limit(r):
             continue
         if t["fam"].startswith("series_") and used_fams[t["fam"]] >= 1:
             continue
         if used_fams[t["fam"]] >= fam_cap:
             continue
-        if t["role"] == "service_condiment" and used_roles["service_kit"] >= 1 and len(chosen) < 5:
-            continue
-        if t["role"] == "service_kit" and used_roles["service_kit"] >= 1:
-            continue
         chosen.append(c)
-        used_roles[t["role"]] += 1
+        used_roles[r] += 1
         used_fams[t["fam"]] += 1
         used_names.add(t["base_name"])
 
-    # Проход 3: если в крошечном/однородном меню набрали < 4, ослабляем fam_cap (но не для series_ клонов!)
+    # Проход 3: если в крошечном/однородном меню набрали < 4, ослабляем fam_cap (но не для series_ клонов и не для 2-го джема!)
     if len(chosen) < 4:
         for c in scored_candidates:
             if len(chosen) >= min(6, len(scored_candidates)):
@@ -1971,13 +2055,16 @@ def select_diverse_links(src, scored_candidates, max_k=10):
                 continue
             if t["base_name"] in used_names:
                 continue
+            if t["role"] == "sauce_sweet" and used_roles["sauce_sweet"] >= 1:
+                continue
             if t["fam"].startswith("series_") and used_fams[t["fam"]] >= 2:
                 continue
             chosen.append(c)
+            used_roles[t["role"]] += 1
             used_fams[t["fam"]] += 1
             used_names.add(t["base_name"])
 
-    chosen.sort(key=lambda x: (-x["prob"], x["tgt"]["price"]))
+    chosen.sort(key=lambda x: (-x["prob"], -x["tgt"]["votes"], x["tgt"]["price"]))
     return chosen
 
 
@@ -1988,16 +2075,16 @@ def select_diverse_links(src, scored_candidates, max_k=10):
 def build_rules_block():
     return {
         "methodology": {
-            "name": "Clever Cart Completion & Merchandising Graph v1.0",
+            "name": "Clever Cart Completion & Merchandising Graph v2.0",
             "principles": [
-                "Service-first compatibility (Baymard Institute: совместимые и сервисные позиции воспринимаются как забота, а не навязчивые продажи; 1 нерелевантная карточка разрушает доверие ко всему блоку)",
-                "Complements over substitutes (Footprints AI / Google Cloud / S2SRec2: в корзине дополняем незавершённую миссию трапезы, а не предлагаем дубликаты уже выбранного блюда)",
-                "Hick's Law & Paradox of Choice (оптимальная длина карусели 3–6 карточек; динамическое сокращение без добивки «мусором» ниже порога релевантности)",
-                "Position Bias Merchandising (первые 3 слота видимы без скролла на экране iPhone 402 px и собирают 70–80% кликов — раскладываем по ролям: сервис/дип → напиток/главная пара → завершение трапезы → мост к бесплатной доставке/апсейл → сладкий финал → резерв)",
-                "Price Anchoring «25% Rule» (добавки в диапазоне 8–42% от чека/основного блюда дают пиковую конверсию без когнитивного трения)",
+                "Service-first + à la carte freedom (Baymard Institute + реальная статистика заказов Витебска: к суши даём И удобный набор в слоте 1, И соевый соус / имбирь / васаби вразнобой — многие берут только соевый и имбирь без васаби; отдельные приправы скрываются только ПОСЛЕ реального добавления набора в корзину)",
+                "Unfinished Meal Mission / Anchor-Up (если в корзине пока нет основного блюда — гость начал с десерта вроде байтсов, напитка, фри или соуса в ресторане с основными блюдами — Слот 1 и верхние слоты предлагают хитовые основные блюда и сытные закуски, а не 0,99-рублёвую мелочёвку)",
+                "Complements over substitutes (Footprints AI / Google Cloud / S2SRec2: в корзине дополняем незавершённую миссию трапезы; встроенные компоненты «с джемом», «со сметаной», «с хлебом», «с сырным соусом» автоматически исключают дубль)",
+                "Position Bias + Rich Scrollable Shelf (первые 3 слота на iPhone 402 px и первые 5 на десктопе собирают 70–80% кликов; при этом прокрутка вправо раскрывает до 10 отобранных позиций без добивки мусором и без повторов напитков/джемов)",
+                "Real Popularity & Anti-Water-Filler (плавный учёт реальных голосов clever.by в 105/127 заведениях; обычная негазированная вода вроде Бонаквы не вытесняет Колу, Фанту, Лимонад, Морс, Сок или Чай)",
+                "Price Anchoring «25% Rule» + Anchor-Up Bypass (импульсный коридор 8–42% от чека работает, когда основное блюдо уже в корзине; при пустом основном слоте штраф за цену отключается для основных блюд)",
                 "Free-Delivery & Min-Order Bridge (90% пользователей добирают позицию ради бесплатной доставки или минимальной суммы, если разрыв ≤ 3× стоимости доставки)",
-                "One-Tap Frictionless Priority (позиции без обязательного выбора модификаторов добавляются в 1 касание с плавным перелётом в заказ)",
-                "Strict Guardrails (изоляция кухонь в мультименю, строгий веган/вегетарианский фильтр, изоляция поводов 8 марта/23 февраля/детское/завтрак, исключение уже полученного подарка по акции, пустой упаковки и чаевых)"
+                "Strict Guardrails (изоляция кухонь в мультименю, строгий веган/вегетарианский фильтр, изоляция поводов 8 марта/23 февраля/детское/завтрак, исключение уже полученного подарка по акции, пустых ланч-боксов, чаевых и салфеток)"
             ],
             "benchmarks": {
                 "targetAovLiftPct": [10, 26],
@@ -2012,17 +2099,24 @@ def build_rules_block():
         },
         "carousel": {
             "minSlots": 1,
-            "maxSlots": 6,
+            "maxSlots": 10,
             "minScoreThreshold": 24,
             "maxPerRole": 2,
+            "maxDrinksVisible5": 1,
+            "maxDrinksTotal": 2,
+            "maxSweetSaucesTotal": 1,
             "maxPerFlavorFamily": 1,
             "slotPlan": [
-                {"slot": 1, "name": "service_or_primary", "preferEdges": ["S", "C", "B", "A", "G", "M"], "desc": "Главный сервисный маст-хэв (набор к суши, соус-дип, хлеб/наан, приборы) или #1 дополнение"},
-                {"slot": 2, "name": "thirst_or_complement", "preferEdges": ["B", "A", "C", "M", "G"], "desc": "Напиток по вкусу/температуре блюда либо главная пара из другой категории"},
-                {"slot": 3, "name": "meal_completion", "preferEdges": ["A", "M", "P", "C", "D"], "desc": "Завершение трапезы: гарнир, закуска, салат, суп или контрастный ролл/блюдо"},
-                {"slot": 4, "name": "value_bridge_or_upsell", "preferEdges": ["U", "A", "P", "M", "B", "G"], "desc": "Мост до минимальной суммы / бесплатной доставки или выгодное расширение заказа"},
-                {"slot": 5, "name": "sweet_finish", "preferEdges": ["D", "P", "A", "B", "C"], "desc": "Сладкий финал (десерт) или контрастный второй вкус"},
-                {"slot": 6, "name": "discovery_reserve", "preferEdges": ["P", "A", "D", "B", "U", "C"], "desc": "Резервная разноплановая рекомендация для плавной прокрутки и подмены после тапа"}
+                {"slot": 1, "name": "service_or_missing_main", "preferEdges": ["S", "M", "C", "B", "A", "G"], "desc": "Если в корзине нет основного блюда (meal venue) → #1 хит-основное; иначе главный сервис (набор к суши / соевый / дип / наан)"},
+                {"slot": 2, "name": "thirst_or_alacarte_condiment", "preferEdges": ["S", "B", "A", "C", "M", "G"], "desc": "В суши — Соевый соус (вразнобой); иначе напиток по вкусу/температуре или главная пара другой роли"},
+                {"slot": 3, "name": "meal_completion", "preferEdges": ["B", "S", "A", "M", "P", "C"], "desc": "В суши — напиток или Имбирь (вразнобой); иначе завершение трапезы (гарнир, закуска, салат, суп, 2-е основное)"},
+                {"slot": 4, "name": "value_bridge_or_condiment", "preferEdges": ["S", "U", "A", "P", "M", "B", "G"], "desc": "Мост до минимальной суммы / бесплатной доставки, остаток базы суши (Имбирь/Васаби/Палочки) или 2-я хит-позиция"},
+                {"slot": 5, "name": "sweet_finish_or_contrast", "preferEdges": ["D", "A", "P", "M", "C", "B"], "desc": "Сладкий финал (десерт), Чука/суп/горячая закуска или контрастная пара"},
+                {"slot": 6, "name": "discovery_scroll_6", "preferEdges": ["P", "A", "C", "D", "M", "B"], "desc": "Прокрутка вправо: контрастное основное, популярный дип (Спайси/Унаги) или горячая закуска"},
+                {"slot": 7, "name": "discovery_scroll_7", "preferEdges": ["A", "P", "C", "M", "D", "B"], "desc": "Дополнительное разнообразие: гарнир, салат, суп или второй вкус"},
+                {"slot": 8, "name": "discovery_scroll_8", "preferEdges": ["C", "P", "A", "D", "B", "U"], "desc": "Опциональный соус (включая ореховый/кунжутный), альтернативный напиток или десерт"},
+                {"slot": 9, "name": "discovery_scroll_9", "preferEdges": ["P", "A", "D", "C", "M", "B"], "desc": "Резервная разноплановая рекомендация для глубокого скролла"},
+                {"slot": 10, "name": "discovery_scroll_10", "preferEdges": ["P", "D", "A", "C", "B", "U"], "desc": "Финальный слот плавной подмены после тапа"}
             ]
         },
         "aggregation": {
@@ -2034,13 +2128,17 @@ def build_rules_block():
         "saturationMultipliers": {
             "solo": {
                 "sk": 0.0,
+                "sk_when_sc": 0.52,
+                "sk_when_sc2": 0.30,
                 "sc_when_kit": 0.10,
-                "sc": 0.55,
+                "sc": 1.0,
+                "sc_cobuy_boost": 1.08,
+                "sc_2plus": 0.78,
                 "ct": 0.05,
                 "sa": 0.38,
                 "sa_2plus": 0.15,
                 "sm": 0.12,
-                "sw": 0.25,
+                "sw": 0.15,
                 "br": 0.22,
                 "dc": 0.26,
                 "dh": 0.30,
@@ -2053,13 +2151,17 @@ def build_rules_block():
             },
             "group": {
                 "sk": 0.25,
+                "sk_when_sc": 0.65,
+                "sk_when_sc2": 0.42,
                 "sc_when_kit": 0.28,
-                "sc": 0.72,
+                "sc": 1.0,
+                "sc_cobuy_boost": 1.08,
+                "sc_2plus": 0.82,
                 "ct": 0.25,
                 "sa": 0.68,
                 "sa_2plus": 0.28,
                 "sm": 0.40,
-                "sw": 0.45,
+                "sw": 0.35,
                 "br": 0.45,
                 "dc": 0.74,
                 "dc_2plus": 0.26,
@@ -2100,7 +2202,9 @@ def build_rules_block():
             "sweetSpotBoost": 1.08,
             "expensiveRatioThreshold": 1.15,
             "expensivePenalty": 0.72,
-            "smallCartBypassByn": 10.0
+            "smallCartBypassByn": 10.0,
+            "anchorUpMainBoost": 1.28,
+            "anchorUpTinyFillerPenalty": 0.50
         },
         "guards": {
             "excludeInCartIds": True,
@@ -2116,6 +2220,9 @@ def build_rules_block():
 # ═══════════════════════════════════════════════════════════════════════════════
 # 6. ОСНОВНАЯ СБОРКА ПО ВСЕМ 127 ЗАВЕДЕНИЯМ И ПОЛНЫЙ АВТОАУДИТ
 # ═══════════════════════════════════════════════════════════════════════════════
+
+NON_MEAL_ARCHETYPES = {"desserts_sweets", "tea_bubble", "coffee_tea_shop", "flowers_gifts", "grocery", "deli_smoked"}
+
 
 def build_all(audit=False):
     vitebsk_meta, vitebsk_deals = parse_vitebsk_meta()
@@ -2165,10 +2272,18 @@ def build_all(audit=False):
 
         total_dishes += len(classified)
         rest_roles = set(x["role"] for x in classified.values() if x["role"] != "service_exclude")
+        is_meal_venue = (archetype not in NON_MEAL_ARCHETYPES) and any(x["role"] == "main" for x in classified.values())
+        has_flavor_drinks = any(
+            x["role"] in ("drink_cold", "drink_hot") and not x["is_plain_water"]
+            for x in classified.values()
+        )
         rest_stats = {
             "role_count": len(rest_roles),
             "median_price": median_price,
             "has_sushi_kit": any(x["role"] == "service_kit" for x in classified.values()),
+            "has_sushi_kit_max": any(x["role"] == "service_kit" and x["sub"] == "sushi_kit_max" for x in classified.values()),
+            "is_meal_venue": is_meal_venue,
+            "has_flavor_drinks": has_flavor_drinks,
         }
 
         links_out = {}
@@ -2192,7 +2307,7 @@ def build_all(audit=False):
                 prob, edge, reason = res
                 cands.append({"tgt": tgt, "prob": prob, "edge": edge, "reason": reason})
 
-            chosen = select_diverse_links(src, cands, max_k=10)
+            chosen = select_diverse_links(src, cands, max_k=14)
 
             # Безопасный фоллбэк (никогда не нарушает веган/вег, повод и кухню!)
             if len(chosen) < min(3, len(ordered_ids) - 1):
@@ -2211,13 +2326,13 @@ def build_all(audit=False):
                         continue
                     if tgt["role"] in ("service_kit", "service_condiment") and src["cuisine"] not in ("jp", "as"):
                         continue
-                    if tgt["role"] == "sauce_sweet" and src["taste"] != "sweet":
+                    if tgt["role"] == "sauce_sweet" and (src["taste"] != "sweet" or "sweet_dip" in src["contains"]):
                         continue
                     p = int(round(36 * tgt["qual"]))
                     edge = "B" if tgt["role"] in ("drink_cold", "drink_hot") else ("D" if tgt["role"] == "dessert" else "P")
                     reason = "dr" if edge == "B" else ("ds" if edge == "D" else "fc")
                     fallback.append({"tgt": tgt, "prob": min(55, max(26, p)), "edge": edge, "reason": reason})
-                fallback.sort(key=lambda x: (-x["prob"], x["tgt"]["price"]))
+                fallback.sort(key=lambda x: (-x["prob"], -x["tgt"]["votes"], x["tgt"]["price"]))
                 for fb in fallback:
                     if len(chosen) >= min(6, len(ordered_ids) - 1):
                         break
@@ -2230,7 +2345,6 @@ def build_all(audit=False):
 
             # Проверки целостности
             if not chosen:
-                # Проверяем, действительно ли в меню нет ни 1 диет-совместимой позиции (Baymard Rule #1: лучше 0, чем мясо вегетарианцу!)
                 compat = [
                     x for x in classified.values()
                     if x["id"] != src_id and x["role"] != "service_exclude"
@@ -2261,6 +2375,7 @@ def build_all(audit=False):
         entry = {
             "n": rmeta["name"],
             "a": archetype,
+            "hm": 1 if is_meal_venue else 0,
             "m": rmeta["min"],
             "ff": rmeta["freeFrom"],
             "fee": rmeta["fee"],
@@ -2273,7 +2388,7 @@ def build_all(audit=False):
         debug_store[rid] = (classified, links_out, rmeta)
 
     payload = {
-        "version": "1.0.0",
+        "version": "2.0.0",
         "city": "vitebsk",
         "generated": "2026-12-04",
         "stats": {
@@ -2287,6 +2402,7 @@ def build_all(audit=False):
             "restaurantKeys": {
                 "n": "Название заведения",
                 "a": "Архетип / вертикаль заведения",
+                "hm": "1 = заведение с основными блюдами (включает anchor-up, когда гость начал с десерта/напитка/соуса)",
                 "m": "Минимальная сумма заказа (BYN)",
                 "ff": "Порог бесплатной доставки (BYN, 0 = нет)",
                 "fee": "Стоимость доставки (BYN)",
@@ -2298,11 +2414,11 @@ def build_all(audit=False):
             "diets": {"m": "meat", "p": "poultry", "f": "fish", "v": "vegetarian", "g": "vegan", "n": "neutral"},
             "scales": {"0": "mini", "1": "solo", "2": "share"},
             "edges": {
-                "S": "service_essential (сервис: набор к суши, приборы, палочки)",
+                "S": "service_essential (сервис: набор к суши, соевый/имбирь/васаби вразнобой, приборы, палочки)",
                 "C": "condiment_dip (соус-дип, сметана, сладкий топпинг, сироп)",
                 "B": "beverage_match (напиток под температуру, кухню и вкус)",
                 "A": "accompaniment_side (гарнир, хлеб/лаваш/наан, стартер, свежий салат)",
-                "M": "meal_completion (завершение трапезы: горячее к супу/салату/напитку)",
+                "M": "meal_completion (завершение трапезы: основное блюдо к десерту/супу/салату/напитку)",
                 "P": "flavor_contrast_pair (контрастная пара: тёплый↔холодный, вкус↔вкус)",
                 "D": "sweet_finish (сладкий финал / десерт / шоколад)",
                 "U": "value_upsell (апсейл: добавка-апгрейд, аксессуар, комбо-расширение)",
@@ -2334,13 +2450,13 @@ def build_all(audit=False):
 
     if audit:
         print("\n══════════════════════════════════════════════════════════════")
-        print("SPOT-CHECK AUDIT ACROSS ALL 19 VERTICALS (SAMPLE DISH -> TOP 6)")
+        print("SPOT-CHECK AUDIT ACROSS ALL 19 VERTICALS (SAMPLE DISH -> TOP 10)")
         print("══════════════════════════════════════════════════════════════")
         samples = [
             ("v_vilkoi_ne_est", ["Филадельфия", "Сет №1"]),
             ("v_sushidom", ["Филадельфия", "Сет"]),
-            ("v_dominos_pizza", ["Пепперони", "Блинчики с говядиной", "Крем-роллы"]),
-            ("v_burgerking", ["Ангус", "Картофель «Кинг фри»", "Капучино"]),
+            ("v_dominos_pizza", ["Байтсы с джемом", "Пепперони", "Крем-роллы"]),
+            ("v_burgerking", ["Ангус", "Картофель «Кинг фри»", "Пирожок"]),
             ("v_sushi_pizza_market", ["Маргарита", "Филадельфия"]),
             ("v_soho", ["Пиццета", "Филадельфия"]),
             ("v_vasilki", ["Борщ", "Драники"]),
@@ -2353,7 +2469,7 @@ def build_all(audit=False):
             ("v_vkusno", ["Шаурма"]),
             ("v_horoshemesto", ["Суп", "Котлет"]),
             ("v_nostalgia", ["Борщ", "Драники"]),
-            ("v_avtovkus", ["Суп", "Бефстроганов"]),
+            ("v_avtovkus", ["Суп", "Сырники"]),
             ("v_kapuchinoby", ["Зерновой", "Чай", "Сироп"]),
             ("v_gippo", ["Колбаса", "Семга", "Йогурт"]),
             ("v_liliyavitebsk", ["Букет №1"]),
@@ -2382,8 +2498,8 @@ def build_all(audit=False):
                         break
                 if not hit:
                     hit = next(iter(cls.values()))
-                top6 = lks[hit["id"]][:6]
-                desc_list = [f"{cls[t]['name']} ({cls[t]['price']}⃅, {p}% {e}/{r})" for t, p, e, r in top6]
+                top10 = lks[hit["id"]][:10]
+                desc_list = [f"{cls[t]['name']} ({cls[t]['price']}⃅, {p}% {e}/{r})" for t, p, e, r in top10]
                 print(f"  + {hit['name']} [{hit['role']}/{hit['sub']}/{hit['diet']}/{hit['price']}⃅]")
                 for idx, line in enumerate(desc_list, 1):
                     print(f"      {idx}. {line}")

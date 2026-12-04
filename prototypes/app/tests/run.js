@@ -7869,7 +7869,7 @@ test('типографика меню (04.12): правила 1–14 — без 
     await m._close();
     return { pass: !bad.length, detail: out.join('; ') + (bad.length ? '; ✗ ' + bad.join('; ') : '') };
 });
-test('корзина Витебск: кросс-селлинг, апселлинг и сервис (addons.json + ADDONS_RULES.md)', '04.12, владелец: связи между блюдами всех 127 заведений Витебска в addons.json и движок cartUpsell. Загрузка addons.json (127 заведений, 7746 блюд); «Вилкой не есть» — набор соевый+имбирь+васаби в слоте 1, после добавления уходит вместе с отдельными соусами; «Суши Дом» — «Комплект стандарт» на одиночный ролл и «Комплект Макси» на большой сет; «Суши Пицца Маркет» — изоляция кухонь (суши без дипов к бортику, пицца без соевого/васаби); «Шафран» — строгий веган-фильтр без мяса и молочного; «Иберия» — исключение подарка акции и «Чаевых»; «Быстрый Перекус» — вегетарианская шаурма без мясных допродаж; ширина карточек .ups ≤ 110 px, ошибок нет', async () => {
+test('корзина Витебск: кросс-селлинг, апселлинг и сервис (addons.json v2.0 + ADDONS_RULES.md)', '04.12, владелец: связи между блюдами всех 127 заведений Витебска в addons.json v2.0 и движок cartUpsell (до 10 слотов). Загрузка addons.json v2.0.0 (127 заведений, 7746 блюд, ≥80 тыс. связей); Domino\'s «Байтсы с джемом и корицей» — режим Anchor-Up (хит-пицца в слоте 1, ≥2 пиццы в топ-5, ≤1 напитка в топ-5, 0 джемов, 0 Бонаквы); «Вилкой не есть» — набор в слоте 1 + отдельные Соевый, Имбирь и Васаби в топ-4 без орехового в топ-6, добавление Соевого выводит Имбирь в слот 1, добавление Соевого+Имбиря переводит слот 1 на ролл/соус, добавление набора убирает отдельные соусы из топ-5; «Суши Дом» — «Комплект стандарт» на одиночный ролл и «Комплект Макси» на большой сет + все 3 комплимента вразнобой; Burger King «Пирожок» — бургер в слоте 1; «Суши Пицца Маркет» — изоляция кухонь; «Шафран» — веган-фильтр; «Иберия» — без подарка акции и «Чаевых»; «Быстрый Перекус» — вег-шаурма без мяса; ширина .ups ≤ 110 px, ошибок нет', async () => {
     const http = require('http'), bad = [], out = [];
     const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
     const srv = http.createServer((req, res) => {
@@ -7887,7 +7887,16 @@ test('корзина Витебск: кросс-селлинг, апселлин
         const res = await m.evaluate(async () => {
             const p = window.__p, errs = [];
             const ad = await p.loadVitebskAddons();
-            if (!ad || !ad.stats || ad.stats.restaurants !== 127) errs.push('addons.json stats: ' + JSON.stringify(ad && ad.stats));
+            if (!ad || ad.version !== '2.0.0' || !ad.stats || ad.stats.restaurants !== 127 || ad.stats.links < 80000) errs.push('addons.json stats: ' + JSON.stringify(ad && { v: ad.version, s: ad.stats }));
+            const readUps = (rid) => {
+                const rd = ad.restaurants[rid] || {};
+                return [...document.querySelectorAll('#s-cart .ups')].map(el => ({
+                    id: el.dataset.id, name: (el.querySelector('b') || {}).textContent || '',
+                    price: +(p.DISHES[el.dataset.id] && p.DISHES[el.dataset.id].price || 0),
+                    role: (rd.d && rd.d[el.dataset.id] && rd.d[el.dataset.id][0]) || '',
+                    edge: el.dataset.upsEdge || '', prob: +(el.dataset.upsProb || 0), w: Math.round(el.getBoundingClientRect().width)
+                }));
+            };
             const run = async (rid, pickFn) => {
                 await p.loadVitebskMenu(rid);
                 p.S.cart = []; p.S.cartRest = null;
@@ -7899,30 +7908,47 @@ test('корзина Витебск: кросс-селлинг, апселлин
                 }
                 if (p.S.stack[p.S.stack.length - 1] !== 'cart') p.pushScreen('cart');
                 p.renderCart();
-                return {
-                    totals: p.cartTotals(),
-                    ups: [...document.querySelectorAll('#s-cart .ups')].map(el => ({
-                        id: el.dataset.id, name: (el.querySelector('b') || {}).textContent || '',
-                        edge: el.dataset.upsEdge || '', prob: +(el.dataset.upsProb || 0), w: Math.round(el.getBoundingClientRect().width)
-                    }))
-                };
+                return { totals: p.cartTotals(), ups: readUps(rid) };
             };
-            const v1 = await run('v_vilkoi_ne_est', (ids, D) => [ids.find(i => D[i].name === 'Ролл «Филадельфия»')]);
-            if (!v1.ups.length || v1.ups[0].edge !== 'S' || !/набор/i.test(v1.ups[0].name)) errs.push('Вилкой не есть слот 1: ' + JSON.stringify(v1.ups[0]));
-            if (v1.ups.some(u => u.w > 110)) errs.push('ширина .ups > 110: ' + JSON.stringify(v1.ups.map(u => u.w)));
-            p.addToCart(v1.ups[0].id, 'v_vilkoi_ne_est'); p.renderCart();
-            const v1After = [...document.querySelectorAll('#s-cart .ups')].slice(0, 3).map(e => e.dataset.upsEdge || '');
-            if (v1After.includes('S')) errs.push('сервис остался в топ-3 после добавления набора: ' + JSON.stringify(v1After));
 
+            // 1. Domino's «Байтсы с джемом и корицей» -> Anchor-Up (хит-пицца в слоте 1, без джемов и Бонаквы)
+            const domB = await run('v_dominos_pizza', (ids, D) => [ids.find(i => /байтсы с джемом/i.test(D[i].name))]);
+            if (domB.ups.length < 7 || domB.ups[0].role !== 'mn' || domB.ups[0].price < 15) errs.push('Domino bites слот 1 не пицца: ' + JSON.stringify(domB.ups[0]));
+            if (domB.ups.slice(0, 5).filter(u => u.role === 'mn').length < 2) errs.push('Domino bites <2 пицц в топ-5: ' + JSON.stringify(domB.ups.slice(0, 5)));
+            if (domB.ups.slice(0, 5).filter(u => u.role === 'dc' || u.role === 'dh').length > 1) errs.push('Domino bites >1 напитка в топ-5: ' + JSON.stringify(domB.ups.slice(0, 5)));
+            if (domB.ups.some(u => /джем|бонакв|bonaqua/i.test(u.name))) errs.push('Domino bites джем/вода: ' + JSON.stringify(domB.ups));
+
+            // 2. «Вилкой не есть»: набор + соевый/имбирь/васаби вразнобой + оба сценария добавления
+            const v1 = await run('v_vilkoi_ne_est', (ids, D) => [ids.find(i => D[i].name === 'Ролл «Филадельфия»')]);
+            if (!v1.ups.length || v1.ups[0].role !== 'sk' || !/набор/i.test(v1.ups[0].name)) errs.push('Вилкой не есть слот 1: ' + JSON.stringify(v1.ups[0]));
+            if (v1.ups.slice(0, 4).filter(u => u.role === 'sc').length !== 3) errs.push('Вилкой не есть нет 3 соусов вразнобой в топ-4: ' + JSON.stringify(v1.ups.slice(0, 5)));
+            if (v1.ups.slice(0, 6).some(u => /орехов/i.test(u.name))) errs.push('Вилкой не есть ореховый в топ-6: ' + JSON.stringify(v1.ups.slice(0, 6)));
+            if (v1.ups.some(u => u.w > 110)) errs.push('ширина .ups > 110: ' + JSON.stringify(v1.ups.map(u => u.w)));
+            const soyItem = v1.ups.find(u => u.role === 'sc' && /соев/i.test(u.name));
+            p.addToCart(soyItem.id, 'v_vilkoi_ne_est'); p.renderCart();
+            const v1Soy = readUps('v_vilkoi_ne_est');
+            if (!v1Soy.length || !/имбир/i.test(v1Soy[0].name)) errs.push('После Соевого слот 1 не Имбирь: ' + JSON.stringify(v1Soy.slice(0, 3)));
+            p.addToCart(v1Soy[0].id, 'v_vilkoi_ne_est'); p.renderCart();
+            const v1SoyGin = readUps('v_vilkoi_ne_est');
+            if (!v1SoyGin.length || v1SoyGin[0].role === 'sc' || v1SoyGin[0].role === 'sk') errs.push('После Соевый+Имбирь слот 1 не ролл/соус: ' + JSON.stringify(v1SoyGin.slice(0, 3)));
+            const v1Kit = await run('v_vilkoi_ne_est', (ids, D) => [ids.find(i => D[i].name === 'Ролл «Филадельфия»')]);
+            p.addToCart(v1Kit.ups[0].id, 'v_vilkoi_ne_est'); p.renderCart();
+            const v1AfterKit = readUps('v_vilkoi_ne_est').slice(0, 5);
+            if (v1AfterKit.some(u => u.role === 'sk' || u.role === 'sc')) errs.push('после набора остались суши-приправы в топ-5: ' + JSON.stringify(v1AfterKit));
+
+            // 3. «Суши Дом» + Burger King Anchor-Up
             const sd1 = await run('v_sushidom', (ids, D) => [ids.find(i => /Филадельфия/i.test(D[i].name))]);
-            if (!sd1.ups.length || sd1.ups[0].name !== 'Комплект стандарт') errs.push('Суши Дом одиночный ролл: ' + JSON.stringify(sd1.ups[0]));
+            if (!sd1.ups.length || sd1.ups[0].name !== 'Комплект стандарт' || sd1.ups.slice(0, 5).filter(u => u.role === 'sc').length !== 3) errs.push('Суши Дом одиночный ролл: ' + JSON.stringify(sd1.ups.slice(0, 5)));
             const sd2 = await run('v_sushidom', (ids, D) => [ids.find(i => /сет/i.test(D[i].name) && D[i].price >= 45)]);
             if (!sd2.ups.length || !/макси/i.test(sd2.ups[0].name)) errs.push('Суши Дом большой сет: ' + JSON.stringify(sd2.ups[0]));
+            const bkPie = await run('v_burgerking', (ids, D) => [ids.find(i => /пирожок/i.test(D[i].name))]);
+            if (!bkPie.ups.length || bkPie.ups[0].role !== 'mn' || bkPie.ups[0].price < 10) errs.push('Burger King Пирожок Anchor-Up: ' + JSON.stringify(bkPie.ups[0]));
 
+            // 4. Изоляция кухонь, веган, подарок/чаевые, пустая диет-защита
             const spS = await run('v_sushi_pizza_market', (ids, D) => [ids.find(i => /Филадельфия/i.test(D[i].name))]);
             if (spS.ups.some(u => /бортик/i.test(u.name))) errs.push('дип к пицце на суши: ' + JSON.stringify(spS.ups));
             const spP = await run('v_sushi_pizza_market', (ids, D) => [ids.find(i => /Пицца|Пепперони|Маргарита/i.test(D[i].name) && D[i].price >= 15)]);
-            if (spP.ups.some(u => /соев|васаби|имбир|палочк/i.test(u.name))) errs.push('суши-приправы на пицце: ' + JSON.stringify(spP.ups));
+            if (spP.ups.some(u => /соев|васаби|имбир|палочк\w*\s+(?:для|бамбук)|^палочк|чука/i.test(u.name))) errs.push('суши-позиция на пицце: ' + JSON.stringify(spP.ups));
 
             const vg = await run('v_shafran', (ids, D, rd) => [ids.find(i => rd.d[i] && rd.d[i][1] === 'g' && rd.d[i][0] === 'mn')]);
             const vgBad = vg.ups.filter(u => { const mt = ad.restaurants.v_shafran.d[u.id]; return (mt && ['m', 'p', 'f'].includes(mt[1])) || /панир|cheese|butter|сыр|сливоч|сметан|молок|йогурт/i.test(u.name); });
@@ -7938,7 +7964,7 @@ test('корзина Витебск: кросс-селлинг, апселлин
             return { stats: ad && ad.stats, errs };
         });
         if (res.errs.length) bad.push(...res.errs);
-        else out.push('127 заведений / ' + res.stats.dishes + ' блюд / ' + res.stats.links + ' связей, все 7 сценариев OK');
+        else out.push('v2.0: 127 заведений / ' + res.stats.dishes + ' блюд / ' + res.stats.links + ' связей, все 10 сценариев OK');
         if (m._errs.length) bad.push('ошибки: ' + m._errs.join('; '));
     } finally {
         if (m) await m._close();

@@ -6892,7 +6892,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function loadVitebskAddons() {
         if (V_ADDONS) return Promise.resolve(V_ADDONS);
         if (V_ADDONS_PROM) return V_ADDONS_PROM;
-        V_ADDONS_PROM = fetch('addons.json?v=0412a')
+        V_ADDONS_PROM = fetch('addons.json?v=0412b')
             .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
             .then(function (data) {
                 V_ADDONS = data;
@@ -7142,7 +7142,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '04.12 · 18:05';
+    var BUILD = '04.12 · 19:29';
 
     /* ── состояние ── */
     var S = {
@@ -16615,15 +16615,16 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     document.addEventListener('keydown', function (e) { if (e.target.id === 'promoField' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); promoApply(); } });   // «Готово» на клавиатуре
     document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.pfield__x, .pfield__go')) e.preventDefault(); });   // крестик и стрелка не уводят курсор из поля
 
-    /* ── Кросс-селлинг, апселлинг и сервис в корзине (Витебск: addons.json + ADDONS_RULES.md) ──
+    /* ── Кросс-селлинг, апселлинг и сервис в корзине (Витебск: addons.json v2.0 + ADDONS_RULES.md) ──
        Для всех 127 заведений Витебска объединяем предрасчитанный граф связей блюд (Noisy-OR + консенсус + recency),
-       применяем насыщение ролей (соло/группа), диетический фильтр (веган/вегетарианство), мосты к минимальному заказу
-       и бесплатной доставке, ценовое якорение и 6-слотовую выкладку. Для Минска остаётся прежняя выборка. */
+       применяем режим добора основного блюда (anchor-up, если гость начал с десерта/напитка/соуса), независимый сервис
+       к суши (набор + соевый/имбирь/васаби вразнобой с гашением отдельных только после добавления набора), насыщение ролей
+       (соло/группа + защита моно-заведений), строгий диетический фильтр, мосты к порогам и 10-слотовую ленту. Для Минска — прежняя выборка. */
     function upsBaseName(s) {
         return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[«»"„“”'’`()\[\]]/g, ' ')
             .replace(/\b\d+(?:[.,]\d+)?\s*(?:г|гр|кг|мл|л|см|шт)\.?\b/g, '').replace(/\bсоус(?:а|ы)?\b/g, '').replace(/\s+/g, ' ').trim();
     }
-    var UPS_CONT_ROLE = { drink: 'dc', fries: 'sd', sauce: 'sa', sour_cream: 'sm', soy_kit: 'sk', bread: 'br', soup: 'sp', dessert: 'ds' };
+    var UPS_CONT_ROLE = { drink: 'dc', fries: 'sd', sauce: 'sa', sour_cream: 'sm', sweet_dip: 'sw', soy_kit: 'sk', bread: 'br', soup: 'sp', dessert: 'ds' };
     var UPS_DAIRY_RE = /(^|[^а-яa-z])(панир|cheese|butter|сыр|сливоч|творог|молок|сметан|йогурт|маскарпоне|моцарелл|пармезан)/i;
     function cartUpsell(r, t) {
         var fallback = function () {
@@ -16643,8 +16644,10 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         var rules = V_ADDONS.rules || {};
         var car = rules.carousel || {}, aggR = rules.aggregation || {}, satAll = rules.saturationMultipliers || {};
         var brR = rules.thresholdBridges || {}, ancR = rules.priceAnchoring || {};
-        var maxSlots = car.maxSlots || 6, minScore = car.minScoreThreshold || 24;
+        var maxSlots = car.maxSlots || 10, minScore = car.minScoreThreshold || 24;
         var maxPerRole = car.maxPerRole || 2, maxPerFam = car.maxPerFlavorFamily || 1;
+        var maxDrinksVis5 = car.maxDrinksVisible5 || 1, maxDrinksTot = car.maxDrinksTotal || 2;
+        var maxSweetTot = car.maxSweetSaucesTotal || 1;
         var goods = t ? t.goods : 0;
 
         // 1. Анализ активной корзины (ID, имена, подарочные блюда, роли, масштаб, диета)
@@ -16685,6 +16688,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         var sat = (isGroup ? satAll.group : satAll.solo) || {};
         var allVegan = hasVegan && !hasAnimal && !hasVeg;
         var allVeg = (hasVeg || hasVegan) && !hasAnimal;
+        var needsMain = mainQty === 0 && !!rd.hm;
+        var cartDrinks = (roleCnt.dc || 0) + (roleCnt.dh || 0);
 
         var minGap = (r.min && goods < r.min) ? (r.min - goods) : 0;
         var freeGap = (r.freeFrom && goods < r.freeFrom) ? (r.freeFrom - goods) : 0;
@@ -16717,7 +16722,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             });
         });
 
-        // 3. Живые бизнес-правила корзины (насыщение, диета, ценовой якорь, мосты до min/freeFrom)
+        // 3. Живые бизнес-правила корзины (насыщение, anchor-up, диета, ценовой якорь, мосты до min/freeFrom)
         var rolePoolCnt = {}, totalPoolCands = 0;
         Object.keys(pool).forEach(function (tid) {
             var td = DISHES[tid], meta = (rd.d && rd.d[tid]) || ['mn', 'n', 1, 'generic'];
@@ -16737,25 +16742,43 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             if (allVeg && (dk === 'm' || dk === 'p' || dk === 'f')) return;
             if (allVegan && (rk === 'sm' || UPS_DAIRY_RE.test(td.name || ''))) return;
 
-            var score = Math.min(aggR.maxProb || 99, c.no * 100 * (1 + Math.min(c.hits - 1, 3) * consBonus));
+            var score = c.no * 100 * (1 + Math.min(c.hits - 1, 3) * consBonus);
 
-            // Насыщение ролей: если роль уже закрыта в корзине, уводим её из первых слотов;
-            // но не обнуляем основную полку моно-заведений (бабл-ти, кондитерские) и одноролевых пулов
+            // Насыщение ролей:
+            // • набор к суши (sk) гасится после добавления набора И мягко отступает, если гость начал брать соусы вразнобой (sc);
+            // • отдельные суши-комплименты (соевый/имбирь/васаби = sc) гасятся ТОЛЬКО после добавления набора (roleCnt.sk >= 1),
+            //   а друг друга НЕ гасят — наоборот, добавление соевого слегка поднимает имбирь/васаби!
+            // • основная полка моно-заведений (бабл-ти, кондитерские) и одноролевых пулов защищена от обнуления.
             var isPrimaryMono = (rd.a === 'tea_bubble' && (rk === 'dc' || rk === 'dh')) || (rd.a === 'desserts_sweets' && rk === 'ds');
             var hasOtherRoles = (totalPoolCands - (rolePoolCnt[rk] || 0)) >= 2;
-            if (rk === 'sk' && roleCnt.sk >= 1) score *= (sat.sk != null ? sat.sk : 0);
-            else if (rk === 'sc' && roleCnt.sk >= 1) score *= (sat.sc_when_kit != null ? sat.sc_when_kit : 0.10);
-            else if (rk === 'ct' && roleCnt.ct >= 1) score *= (sat.ct != null ? sat.ct : 0.05);
-            else if (!isPrimaryMono && hasOtherRoles) {
+            if (rk === 'sk') {
+                if (roleCnt.sk >= 1) score *= (sat.sk != null ? sat.sk : 0);
+                else if (roleCnt.sc >= 2) score *= (sat.sk_when_sc2 != null ? sat.sk_when_sc2 : 0.30);
+                else if (roleCnt.sc >= 1) score *= (sat.sk_when_sc != null ? sat.sk_when_sc : 0.52);
+            } else if (rk === 'sc') {
+                if (roleCnt.sk >= 1) score *= (sat.sc_when_kit != null ? sat.sc_when_kit : 0.10);
+                else if (roleCnt.sc === 1) score *= (sat.sc_cobuy_boost != null ? sat.sc_cobuy_boost : 1.08);
+                else if (roleCnt.sc >= 2) score *= (sat.sc_2plus != null ? sat.sc_2plus : 0.78);
+            } else if (rk === 'ct' && roleCnt.ct >= 1) {
+                score *= (sat.ct != null ? sat.ct : 0.05);
+            } else if (!isPrimaryMono && hasOtherRoles) {
                 if (rk === 'sa' && roleCnt.sa >= 2) score *= (sat.sa_2plus != null ? sat.sa_2plus : 0.15);
-                else if (rk === 'dc' && roleCnt.dc >= 2) score *= (sat.dc_2plus != null ? sat.dc_2plus : 0.22);
+                else if ((rk === 'dc' || rk === 'dh') && cartDrinks >= 2) score *= (sat.dc_2plus != null ? sat.dc_2plus : 0.22);
+                else if ((rk === 'dc' || rk === 'dh') && cartDrinks >= 1 && !isGroup) score *= (sat[rk] != null ? sat[rk] : 0.26);
                 else if (roleCnt[rk] >= 1 && sat[rk] != null) score *= sat[rk];
             }
             var base = score;
 
-            // Ценовое якорение относительно текущего чека корзины
+            // Anchor-Up (неполная корзина в ресторане с основными блюдами — напр., гость добавил только десерт/байтсы/напиток)
             var pr = Number(td.price) || 0;
-            if (goods >= (ancR.smallCartBypassByn || 10) && rk !== 'sk' && rk !== 'sc' && rk !== 'ct' && rk !== 'sa' && rk !== 'sm' && rk !== 'sw' && rk !== 'br') {
+            if (needsMain) {
+                if (rk === 'mn') {
+                    score *= (ancR.anchorUpMainBoost || 1.28);
+                } else if (!roleCnt.sd && !roleCnt.st && !roleCnt.sp && pr < 3.0 && (rk === 'sw' || rk === 'ad' || rk === 'br' || rk === 'sa')) {
+                    score *= (ancR.anchorUpTinyFillerPenalty || 0.50);
+                }
+            } else if (goods >= (ancR.smallCartBypassByn || 10) && rk !== 'sk' && rk !== 'sc' && rk !== 'ct' && rk !== 'sa' && rk !== 'sm' && rk !== 'sw' && rk !== 'br') {
+                // Ценовое якорение («Правило 25%») — только когда основное блюдо уже в корзине!
                 var ratio = pr / goods;
                 if (ratio >= (ancR.sweetSpotMinRatio || 0.08) && ratio <= (ancR.sweetSpotMaxRatio || 0.42)) score *= (ancR.sweetSpotBoost || 1.08);
                 else if (ratio > (ancR.expensiveRatioThreshold || 1.15)) score *= (ancR.expensivePenalty || 0.72);
@@ -16777,7 +16800,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             }
 
             var raw = score;
-            score = Math.min(99, Math.round(raw));
+            score = Math.min(aggR.maxProb || 99, Math.round(raw));
             if (score < minScore) return;
             cands.push({ id: tid, score: score, raw: raw, base: base, edge: c.edge, reason: c.reason, role: rk, fam: fam, baseName: c.baseName, bridge: bridge, price: pr });
         });
@@ -16785,19 +16808,33 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         cands.sort(function (a, b) { return b.raw - a.raw || b.base - a.base || a.price - b.price; });
         if (!cands.length) return [];
 
-        // 4. Мерчандайзинговая выкладка слотов карусели (Position Bias: слоты 1–3 на первом экране!)
+        // 4. Мерчандайзинговая выкладка 10-слотовой карусели (3–5 видимых слотов + богатый скролл вправо!)
         var out = [], usedIds = {}, usedNames = {}, usedRoles = {}, usedFams = {};
         var distinctRoles = {};
         cands.forEach(function (c) { distinctRoles[c.role] = 1; });
         var availRoleCnt = Object.keys(distinctRoles).length;
+        var hasSushiService = !roleCnt.sk && (rolePoolCnt.sk > 0 || rolePoolCnt.sc > 0) && !needsMain;
 
-        var canTake = function (c, strictRole, strictFam) {
+        var roleMax = function (rk) {
+            if (rk === 'sk') return 1;
+            if (rk === 'sc') return 3;   // Соевый + Имбирь + Васаби все 3 доступны в ленте!
+            if (rk === 'sw') return maxSweetTot;   // Никогда 2 джема!
+            if (rk === 'mn') return (needsMain || availRoleCnt <= 3) ? 4 : 3;
+            return availRoleCnt >= 3 ? maxPerRole : maxSlots;
+        };
+        var canTake = function (c, strictRole, strictFam, slotIdx) {
             if (usedIds[c.id]) return false;
             if (c.baseName && usedNames[c.baseName]) return false;
-            if (strictRole && usedRoles[c.role] >= 1) return false;
-            if (availRoleCnt >= 3 && (usedRoles[c.role] || 0) >= maxPerRole) return false;
+            if (c.role === 'sw' && (usedRoles.sw || 0) >= maxSweetTot) return false;
+            // Глобальный лимит напитков (dc + dh): не больше 1 на первом экране (слоты 1–5) и не больше 2 во всей ленте (кроме чайных)
+            if ((c.role === 'dc' || c.role === 'dh') && rd.a !== 'tea_bubble' && availRoleCnt >= 3) {
+                var uDr = (usedRoles.dc || 0) + (usedRoles.dh || 0);
+                if (uDr >= maxDrinksTot) return false;
+                if (slotIdx < 5 && uDr >= maxDrinksVis5) return false;
+            }
+            if (strictRole && c.role !== 'sc' && (usedRoles[c.role] || 0) >= 1) return false;
+            if ((usedRoles[c.role] || 0) >= roleMax(c.role)) return false;
             if (strictFam && (usedFams[c.fam] || 0) >= maxPerFam) return false;
-            if (c.role === 'sc' && usedRoles.sk >= 1) return false;
             return true;
         };
         var take = function (c) {
@@ -16807,50 +16844,123 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
             usedRoles[c.role] = (usedRoles[c.role] || 0) + 1;
             usedFams[c.fam] = (usedFams[c.fam] || 0) + 1;
         };
-        var pickBest = function (pred, strictRole, strictFam) {
+        var pickBest = function (pred, strictRole, strictFam, slotIdx) {
             for (var i = 0; i < cands.length; i++) {
-                if (canTake(cands[i], strictRole, strictFam) && (!pred || pred(cands[i]))) { take(cands[i]); return true; }
+                if (canTake(cands[i], strictRole, strictFam, slotIdx) && (!pred || pred(cands[i]))) { take(cands[i]); return true; }
             }
             return false;
         };
 
-        var slotPlan = car.slotPlan || [];
         for (var s = 0; s < maxSlots && out.length < maxSlots; s++) {
-            var sp = slotPlan[s] || {};
             var topFree = null;
-            for (var k = 0; k < cands.length; k++) { if (canTake(cands[k], s < 3 && availRoleCnt >= 3, true)) { topFree = cands[k]; break; } }
+            for (var k = 0; k < cands.length; k++) { if (canTake(cands[k], s < 3 && availRoleCnt >= 3, true, s)) { topFree = cands[k]; break; } }
 
             var picked = false;
-            if (s === 0) {
-                // Слот 1: обязательный сервис (если ещё не в корзине и рядом с лидером) либо абсолютный лидер по raw-оценке
-                if (topFree) {
-                    picked = pickBest(function (c) { return c.edge === 'S' && !roleCnt[c.role] && c.base >= 78 && c.raw >= topFree.raw - 12; }, false, true);
+            if (needsMain) {
+                // Режим Anchor-Up: в корзине пока нет основного блюда (напр., гость взял только десерт/байтсы/напиток/фри)
+                if (s === 0) {
+                    // Слот 1: #1 хит-основное блюдо заведения (пицца, бургер, ролл, горячее)
+                    picked = pickBest(function (c) { return c.role === 'mn'; }, false, true, s);
+                    if (!picked) picked = pickBest(null, false, true, s);
+                } else if (s === 1) {
+                    // Слот 2: главная не-основная пара (напиток, если нет в корзине и не фри; иначе лучший соус/закуска)
+                    if (!cartDrinks && !roleCnt.sd && !roleCnt.st) {
+                        picked = pickBest(function (c) { return c.edge === 'B'; }, true, true, s);
+                    }
+                    if (!picked) picked = pickBest(function (c) { return c.role !== 'mn'; }, true, true, s);
+                    if (!picked) picked = pickBest(null, false, true, s);
+                } else if (s === 2) {
+                    // Слот 3: сытная закуска/гарнир (Домстер, фри, салат) либо 2-е контрастное основное
+                    picked = pickBest(function (c) { return c.role === 'st' || c.role === 'sd' || c.role === 'sl'; }, true, true, s);
+                    if (!picked) picked = pickBest(function (c) { return c.role === 'mn'; }, false, true, s);
+                } else if (s === 3) {
+                    // Слот 4: 2-е контрастное хит-основное блюдо (напр. 2-я пицца другого вкуса!) или мост
+                    picked = pickBest(function (c) { return c.role === 'mn'; }, false, true, s);
+                    if (!picked) picked = pickBest(function (c) { return !!c.bridge && c.score >= 42; }, false, true, s);
+                } else if (s === 4) {
+                    // Слот 5: ещё одна неповторённая роль (гарнир / закуска / суп / салат)
+                    picked = pickBest(function (c) { return c.role !== 'mn' && c.role !== 'sw'; }, true, true, s);
+                    if (!picked) picked = pickBest(null, false, true, s);
+                } else {
+                    // Слоты 6–10: разнообразный скролл (3-я пицца, альтернативный напиток, наггетсы, десерт)
+                    picked = pickBest(null, false, true, s);
                 }
-                if (!picked) picked = pickBest(null, false, true);
-            } else if (s === 1) {
-                // Слот 2: другая роль — приоритет напитку (если его нет в корзине и в слоте 1), если в пределах 14 п. от лучшего
-                if (!roleCnt.dc && !roleCnt.dh && !usedRoles.dc && !usedRoles.dh && topFree) {
-                    picked = pickBest(function (c) { return c.edge === 'B' && c.raw >= topFree.raw - 14; }, true, true);
+            } else if (hasSushiService) {
+                // Режим суши-сервиса (набор ЕЩЁ НЕ в корзине): даём и набор (в слоте 1), и соевый/имбирь/васаби вразнобой!
+                if (s === 0) {
+                    if (!roleCnt.sc) {
+                        picked = pickBest(function (c) { return c.role === 'sk' && c.base >= 76; }, false, true, s);
+                        if (!picked) picked = pickBest(function (c) { return c.role === 'sc'; }, false, true, s);
+                    } else if (roleCnt.sc === 1) {
+                        // Гость только что выбрал соевый вразнобой -> сразу под палец имбирь/васаби!
+                        picked = pickBest(function (c) { return c.role === 'sc'; }, false, true, s);
+                    }
+                    // Если гость уже набрал 2+ комплимента вразнобой (напр., Соевый + Имбирь без васаби), в слот 1 идёт лучший контрастный ролл/напиток/соус!
+                    if (!picked) picked = pickBest(null, false, true, s);
+                } else if (s === 1) {
+                    // Слот 2: Соевый соус вразнобой (или Имбирь, если соевый уже в корзине/слоте 1)
+                    if ((roleCnt.sc || 0) < 2) {
+                        picked = pickBest(function (c) { return c.role === 'sc'; }, false, true, s);
+                    }
+                    if (!picked && !cartDrinks && !usedRoles.dc && !usedRoles.dh) {
+                        picked = pickBest(function (c) { return c.edge === 'B' && c.raw >= 66; }, true, true, s);
+                    }
+                    if (!picked) picked = pickBest(null, availRoleCnt >= 2, true, s);
+                } else if (s === 2) {
+                    // Слот 3: если у заведения есть сильный напиток (и нет в корзине) — напиток; иначе Имбирь (вразнобой прямо на первом экране!)
+                    if (!cartDrinks && !usedRoles.dc && !usedRoles.dh) {
+                        picked = pickBest(function (c) { return c.edge === 'B' && c.raw >= 68; }, true, true, s);
+                    }
+                    if (!picked && (roleCnt.sc || 0) < 2) {
+                        picked = pickBest(function (c) { return c.role === 'sc'; }, false, true, s);
+                    }
+                    if (!picked) picked = pickBest(null, availRoleCnt >= 3, true, s);
+                } else if (s === 3) {
+                    // Слот 4: оставшийся из триады (Имбирь / Васаби / Палочки) — чтобы вся база была сразу под рукой!
+                    if ((roleCnt.sc || 0) < 2) {
+                        picked = pickBest(function (c) { return c.role === 'sc' || c.role === 'ct'; }, false, true, s);
+                    }
+                    if (!picked) picked = pickBest(function (c) { return !!c.bridge && c.score >= 42; }, false, true, s);
+                    if (!picked) picked = pickBest(null, false, true, s);
+                } else if (s === 4) {
+                    // Слот 5: остаток триады (если в слоте 3 был напиток и гость ещё не набрал 2+ sc) или Чука / Мисо-суп / Тёплый ролл
+                    if ((roleCnt.sc || 0) < 2) {
+                        picked = pickBest(function (c) { return c.role === 'sc' || c.role === 'ct'; }, false, true, s);
+                    }
+                    if (!picked) picked = pickBest(function (c) { return c.role === 'sl' || c.role === 'sp' || c.role === 'st' || c.role === 'mn'; }, true, true, s);
+                    if (!picked) picked = pickBest(null, false, true, s);
+                } else {
+                    // Слоты 6–10: контрастные тёплые роллы, Спайси/Унаги, закуски, десерт, опционально оставшийся васаби/набор
+                    picked = pickBest(null, false, true, s);
                 }
-                if (!picked) picked = pickBest(null, availRoleCnt >= 2, true);
-            } else if (s === 2) {
-                // Слот 3: завершение трапезы — третья неповторённая роль (гарнир / стартер / салат / суп / контрастная пара)
-                picked = pickBest(null, availRoleCnt >= 3, true);
-            } else if (s === 3) {
-                // Слот 4: мост до минимальной суммы / бесплатной доставки (если есть сильный кандидат) либо лучшая новая роль
-                picked = pickBest(function (c) { return !!c.bridge && c.score >= 42; }, false, true);
-                if (!picked) picked = pickBest(null, availRoleCnt >= 4, true);
-            } else if (s === 4) {
-                // Слот 5: сладкий финал (десерт), если ещё не в корзине и не в слотах 1–4
-                if (!roleCnt.ds && !usedRoles.ds) {
-                    picked = pickBest(function (c) { return c.edge === 'D' && c.score >= 40; }, false, true);
-                }
-                if (!picked) picked = pickBest(null, false, true);
             } else {
-                // Слот 6: резерв разнообразия
-                picked = pickBest(null, false, true);
+                // Стандартный режим завершения трапезы (основное блюдо уже в корзине или спецвертикаль)
+                if (s === 0) {
+                    if (topFree) {
+                        picked = pickBest(function (c) { return c.edge === 'S' && !roleCnt[c.role] && c.base >= 78 && c.raw >= topFree.raw - 12; }, false, true, s);
+                    }
+                    if (!picked) picked = pickBest(null, false, true, s);
+                } else if (s === 1) {
+                    if (!cartDrinks && !usedRoles.dc && !usedRoles.dh && topFree) {
+                        picked = pickBest(function (c) { return c.edge === 'B' && c.raw >= topFree.raw - 14; }, true, true, s);
+                    }
+                    if (!picked) picked = pickBest(null, availRoleCnt >= 2, true, s);
+                } else if (s === 2) {
+                    picked = pickBest(null, availRoleCnt >= 3, true, s);
+                } else if (s === 3) {
+                    picked = pickBest(function (c) { return !!c.bridge && c.score >= 42; }, false, true, s);
+                    if (!picked) picked = pickBest(null, availRoleCnt >= 4, true, s);
+                } else if (s === 4) {
+                    if (!roleCnt.ds && !usedRoles.ds) {
+                        picked = pickBest(function (c) { return c.edge === 'D' && c.score >= 40; }, false, true, s);
+                    }
+                    if (!picked) picked = pickBest(null, false, true, s);
+                } else {
+                    picked = pickBest(null, false, true, s);
+                }
             }
-            if (!picked) picked = pickBest(null, false, false);
+            if (!picked) picked = pickBest(null, false, true, s);
+            if (!picked) picked = pickBest(null, false, false, s);
             if (!picked) break;
         }
         return out;
