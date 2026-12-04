@@ -7125,7 +7125,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '04.12 · 15:38';
+    var BUILD = '04.12 · 16:48';
 
     /* ── состояние ── */
     var S = {
@@ -7256,7 +7256,12 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function dishWeight(d, sizeK) {
         if (d.sizes && d.sizes.length) {
             var vs = dishSizeObj(d, sizeK);
-            return vs ? (vs[3] || vs[1]) : (d.wt || '');
+            if (vs) {
+                if (vs[3]) return vs[3];
+                if (vs[1] && typoIsWeightOrSize(vs[1])) return vs[1];
+                return d.wt || '';
+            }
+            return d.wt || '';
         }
         if (d.wt) return d.wt;
         if (d.unit) return d.w + ' ' + d.unit;
@@ -25237,16 +25242,38 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (m[2].replace(/[^0-9A-Za-zА-Яа-яЁёІіЎў]/g, '').length > 10 || (m[1] + m[2]).length > 26) return t;
         return t.slice(0, m.index) + m[1] + NB + m[2] + m[3];
     }
-    // правила типографики 04.12 (TYPOGRAPHY_GUIDE.md):
-    // 1) без КАПСА в меню (разделы и названия блюд — с прописной, дальше строчными; аббревиатуры сохраняются)
-    // 2) без граммовки в названиях блюд — вырезается и переносится в специальное поле веса (d.wt)
-    // 3) кавычки — только «ёлочки» везде (никаких лапок „…“ / “…” и прямых "…", даже в одном слове без пробелов)
-    // 4) одно блюдо не берётся в кавычки целиком; названия соусов — без кавычек
-    var TYPO_ACRO = { WOK: 1, BBQ: 1, VIP: 1, XL: 1, XXL: 1, SOS: 1, RICH: 1, KFC: 1, ZERO: 1, TV: 1, DJ: 1, PH: 1, 'РБ': 1, 'ТЦ': 1, 'ТРЦ': 1, 'БЦ': 1, 'СССР': 1 };
+    // правила типографики 04.12 (TYPOGRAPHY_GUIDE.md, правила 1–14):
+    // 1) без КАПСА в меню; 2) без граммовки в названиях; 3) кавычки — только «ёлочки» везде; 4) блюда и соусы без лишних кавычек;
+    // 5) единицы измерения в весе/размерах/описаниях (г, мл, л, см, шт, запятая, ±); 6) пунктуация, пробелы, дефисы, +, точки;
+    // 7) балансировка незакрытых и перевёрнутых кавычек; 8) первая буква прописная; 9) описания без «Состав:», КАПСА и «заборчика»;
+    // 10) подчёркивания _; 11) смешение латиницы и кириллицы; 12) без !!! и эмодзи 🌶️ в названиях (+d.hot);
+    // 13) чистое поле веса (без 0.1 г и невесовых опций); 14) «Соуса» → «Соусы» и складские сокращения 1С в супермаркетах
+    var TYPO_ACRO = { WOK: 1, BBQ: 1, VIP: 1, XL: 1, XXL: 1, XS: 1, SOS: 1, RICH: 1, KFC: 1, ZERO: 1, TV: 1, DJ: 1, PH: 1, 'РБ': 1, 'ТЦ': 1, 'ТРЦ': 1, 'БЦ': 1, 'СССР': 1, 'Б/К': 1, 'С/К': 1, 'В/К': 1 };
+    var TYPO_LAT_CYR = { A: 'А', a: 'а', B: 'В', C: 'С', c: 'с', E: 'Е', e: 'е', H: 'Н', K: 'К', k: 'к', M: 'М', O: 'О', o: 'о', P: 'Р', p: 'р', T: 'Т', X: 'Х', x: 'х', i: 'і', I: 'І' };
+    var TYPO_CYR_LAT = { 'А': 'A', 'а': 'a', 'В': 'B', 'С': 'C', 'с': 'c', 'Е': 'E', 'е': 'e', 'Н': 'H', 'К': 'K', 'к': 'k', 'М': 'M', 'О': 'O', 'о': 'o', 'Р': 'P', 'р': 'p', 'Т': 'T', 'Х': 'X', 'х': 'x' };
     var TYPO_W_PAREN = /\s*\(\s*(\d+(?:[.,\/+\-–]\d+)*)\s*(г|гр\.?|кг|мл|л)\s*\)/gi;
-    var TYPO_W_INLINE = /(?:,\s*|\s+)(?:вес\s+)?(\d+(?:[.,\/+\-–]\d+)*)\s*(г|гр\.?|кг|мл|л)\.?(?=\s|$|[,;])/gi;
+    var TYPO_W_INLINE = /(?:,\s*|\s+)(?:вес\s+)?(\d+(?:[.,\/+\-–]\d+)*)\s*(г|гр\.?|го\.|кг|мл|л)\.?(?=\s|$|[,;])/gi;
+    var TYPO_HOT_EMOJI = /\s*\uD83C\uDF36\uFE0F?\s*/g;
+    var TYPO_WT_OK = /\d|^(?:XS|S|M|L|XL|XXL)$/i;
+    var TYPO_WT_BOGUS = /^0[.,]1\s*г\.?$/i;
+    function typoIsWeightOrSize(s) { return !!s && TYPO_WT_OK.test(String(s).trim()); }
+    function typoMixedScript(t) {
+        if (!t || !/[A-Za-z]/.test(t) || !/[А-Яа-яЁёІіЎў]/.test(t)) return t;
+        t = t.replace(/(^|[\s(«])(?:Ввq|ВвQ|BBq|ввq)(?=$|[\s.,;:!?)»])/g, '$1BBQ')
+             .replace(/([А-Яа-яЁёІіЎў]\s+)i(?=\s+[А-Яа-яЁёІіЎў])/g, '$1і')
+             .replace(/([А-Яа-яЁёІіЎў])i(?=[А-Яа-яЁёІіЎў]|$|[\s.,;:!?)»])/g, '$1і')
+             .replace(/([А-Яа-яЁёІіЎў])I(?=[А-Яа-яЁёІіЎў])/g, '$1І');
+        return t.replace(/[А-Яа-яЁёІіЎўA-Za-z]+/g, function (w) {
+            var cyr = w.match(/[А-Яа-яЁёІіЎў]/g) || [], lat = w.match(/[A-Za-z]/g) || [];
+            if (!cyr.length || !lat.length) return w;
+            if (lat.length === 1 && cyr.length >= 2 && TYPO_LAT_CYR[lat[0]]) return w.replace(lat[0], TYPO_LAT_CYR[lat[0]]);
+            if (cyr.length === 1 && lat.length >= 2 && TYPO_CYR_LAT[cyr[0]]) return w.replace(cyr[0], TYPO_CYR_LAT[cyr[0]]);
+            return w;
+        });
+    }
     function typoQuotes(t) {
-        if (!t || !/["„“”]|««|»»/.test(t)) return t;
+        if (!t || !/["„“”]|««|»»|(?:^|[\s(\u00a0\/–—-])»/.test(t)) return t;
+        t = t.replace(/(^|[\s(\u00a0\/–—-])»([^«»\n]+)»/g, '$1«$2»');
         t = t.replace(/[„“]([^„“”\n]+)[“”]/g, '«$1»');
         for (var i = 0; i < 2; i++) {
             t = t.replace(/(^|[\s(\u00a0\/–—-])"([^"\n]+)"(?=$|[\s.,;:!?)\u00a0\/–—-]|"|\()/g, '$1«$2»');
@@ -25254,6 +25281,101 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         t = t.replace(/(^|[\s(\u00a0\/–—-])"([^"\n]+)"/g, '$1«$2»');
         t = t.replace(/«{2,}/g, '«').replace(/»{2,}/g, '»').replace(/»"/g, '»').replace(/"«/g, '«');
         return t;
+    }
+    function typoBalanceQuotes(t) {
+        if (!t || !/["«»]/.test(t)) return t;
+        t = t.replace(/(^|[\s(\u00a0])"([^"«»\n,:(№]+?)(?=[,:(\n№]|$)/g, function (m, a, b, off, str) {
+            var next = str.charAt(off + m.length);
+            return a + '«' + b.replace(/\s+$/, '') + '»' + (next === '№' || next === '(' ? ' ' : '');
+        });
+        t = t.replace(/([^\s(\u00a0])"(?=$|[\s.,;:!?)])/g, '$1');
+        var oN = (t.match(/«/g) || []).length, cN = (t.match(/»/g) || []).length;
+        if (oN > cN) {
+            var out = [], opened = false;
+            for (var i = 0; i < t.length; i++) {
+                var ch = t.charAt(i);
+                if (ch === '«') { if (opened) out.push('»'); opened = true; out.push(ch); }
+                else if (ch === '»') { opened = false; out.push(ch); }
+                else if (opened && (ch === ',' || ch === ':' || ch === '(')) {
+                    while (out.length && out[out.length - 1] === ' ') out.pop();
+                    out.push('»'); opened = false;
+                    if (ch === '(') out.push(' ');
+                    out.push(ch);
+                } else out.push(ch);
+            }
+            if (opened) { while (out.length && (out[out.length - 1] === ' ' || out[out.length - 1] === '.')) out.pop(); out.push('»'); }
+            t = out.join('');
+        }
+        while ((t.match(/»/g) || []).length > (t.match(/«/g) || []).length) {
+            var idx = t.lastIndexOf('»'); t = t.slice(0, idx) + t.slice(idx + 1);
+        }
+        return t;
+    }
+    function typoUnits(t) {
+        if (!t || !/\d/.test(t)) return t;
+        t = t.replace(/(\d)\s*\+-\s*(\d)/g, '$1 ± $2');
+        t = t.replace(/(\d)\.(\d+)(?=\s*(?:г|гр\.?|кг|мл|л|см|мм|g|ml|kg)(?![А-Яа-яЁёA-Za-z]))/gi, '$1,$2');
+        t = t.replace(/(\d)\s*g(?=$|[\s.,;:!?)·\/])/g, '$1 г');
+        t = t.replace(/(\d)\s*гр\.?(?=$|[\s.,;:!?)·\/])/gi, '$1 г');
+        t = t.replace(/(\d)(г|кг|мл|л|см|шт)(?=$|[\s.,;:!?)·\/\-])\.?/gi, '$1 $2');
+        t = t.replace(/(\d\s+(?:г|кг|мл|л|см|шт))\.(?=$|[\s,;:!?)·\/\-])/gi, '$1');
+        return t;
+    }
+    function typoPunct(t, isName) {
+        if (!t) return t;
+        t = t.replace(/([А-Яа-яЁё])_([А-ЯЁ][а-яё])/g, function (m, a, b) { return a + '-' + b.toLowerCase(); })
+             .replace(/([А-Яа-яЁё])_([а-яё])/g, '$1-$2')
+             .replace(/_/g, ' ');
+        t = t.replace(/\s+([,.;:!?])/g, '$1')
+             .replace(/([,;])(?=[А-Яа-яЁёA-Za-z«])/g, '$1 ')
+             .replace(/([А-Яа-яЁёA-Za-z0-9»])\(/g, '$1 (')
+             .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')
+             .replace(/([А-Яа-яЁё])-\s+(?=[а-яё])/g, '$1-')
+             .replace(/([а-яё])\s+-([А-Яа-яЁё])/g, '$1-$2');
+        if (isName) {
+            t = t.replace(/([А-Яа-яЁё])\s+-\s+([а-яё])/g, '$1-$2')
+                 .replace(/([А-Яа-яЁё])\+(?=[А-Яа-яЁё])/g, '$1 + ')
+                 .replace(/\(([^)]+?)!{2,}\)/g, '($1)')
+                 .replace(/!{2,}/g, '!');
+            if (/\.$/.test(t) && !/(?:газ|негаз|ст|B\.M|Jr|Co)\.$/i.test(t)) t = t.slice(0, -1);
+        } else {
+            t = t.replace(/\s+-\s+/g, ' — ').replace(/,\s*$/, '');
+        }
+        return t.replace(/\s{2,}/g, ' ').trim();
+    }
+    function typoGrocery(t) {
+        if (!t) return t;
+        t = t.replace(/(^|[\s(«])Морож\s+пищ\s+рыб\s+прод\s+/g, '$1')
+             .replace(/(^|[\s(«])с\/м\s+б\/г(?=$|[\s.,)])/gi, '$1свежемороженый')
+             .replace(/(^|[\s(«])сл\/сол(?:\.ол|\.)?(?=$|[\s,)])/gi, '$1слабосолёная')
+             .replace(/(^|[\s(«])д\/салата(?=$|[\s.,)])/gi, '$1для салата')
+             .replace(/(^|[\s(«])с\/сок(?=$|[\s.,)])/gi, '$1с соком')
+             .replace(/(^|[\s(«])б\/сах(?=$|[\s.,)])/gi, '$1без сахара')
+             .replace(/(^|[\s(«])п\s+нарез(?=$|[\s.,)])/gi, '$1нарезной')
+             .replace(/(^|[\s(«])бездрож(?=$|[\s.,)])/gi, '$1бездрожжевой')
+             .replace(/(^|[\s(«])овсян(?=$|[\s.,)])/gi, '$1овсяный')
+             .replace(/(^|[\s(«])творож(?=$|[\s.,)])/gi, '$1творожный')
+             .replace(/(^|[\s(«])свеж(?=$|[\s.,)])/gi, '$1свежий')
+             .replace(/(^|[\s(«])абрик(?=$|[\s.,)])/gi, '$1абрикоса')
+             .replace(/(^|[\s(«])клубн(?=$|[\s.,)])/gi, '$1клубники')
+             .replace(/(^|[\s(«])с\s+хруст\s+шок\s+шар(?=$|[\s.,)])/gi, '$1с хрустящими шоколадными шариками')
+             .replace(/(^|[\s(«])хруст\s+шар\s+с\s+ягод\s+вк(?=$|[\s.,)])/gi, '$1хрустящие шарики с ягодным вкусом')
+             .replace(/(^|[\s(«])Вишн\s+пломб(?=$|[\s.,)])/g, '$1Вишня-пломбир')
+             .replace(/(^|[\s(«])нат(?=$|[\s.,)])/g, '$1натуральный')
+             .replace(/(^|[\s(«])Каша\s+мол(?=$|[\s.,)])/g, '$1Каша молочная')
+             .replace(/(^|[\s(«])Tm\s+/g, '$1')
+             .replace(/(^|[\s(«])Xxl(?=$|[\s.,)»])/g, '$1XXL')
+             .replace(/\s*фас\s+вес\s+Очень!/g, '');
+        for (var i = 0; i < 3; i++) {
+            t = t.replace(/[\s.,]+(?:флоу-пак|пэт-бут|п\/ст|ст\/б|РБ|уп|пак|лоток|п\/эт|в\/у|фас|вес)$/i, '');
+        }
+        t = t.replace(/\s*\.?\s*(?:ст\/б|флоу-пак|пэт-бут|п\/ст|РБ\s+уп|уп\s+пак)(?=$|[\s.,)])/gi, '')
+             .replace(/(Мята|Рукола|Руккола|Кинза|Петрушка)\s+свежий(?=$|[\s.,)])/g, '$1 свежая');
+        return t.replace(/\s{2,}/g, ' ').trim();
+    }
+    function typoCapFirst(t) {
+        if (!t || /^[a-z][A-Z]/.test(t)) return t;
+        return t.replace(/^([«"]?)([а-яёa-z])/, function (m, a, b) { return a + b.toUpperCase(); });
     }
     function typoDecaps(t) {
         if (!t || !/[А-ЯЁ]/.test(t)) return t;
@@ -25272,7 +25394,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     }
     function typoNormWt(num, unit) {
         var u = unit.toLowerCase().replace(/\.$/, '');
-        if (u === 'гр') u = 'г';
+        if (u === 'гр' || u === 'го') u = 'г';
         return num.replace(/\./g, ',') + ' ' + u;
     }
     function typoStripWeight(name) {
@@ -25308,32 +25430,80 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         }
         return name;
     }
+    function typoDesc(desc) {
+        if (!desc) return desc;
+        var d = typoMixedScript(String(desc).trim());
+        d = typoBalanceQuotes(typoQuotes(d));
+        d = d.replace(/^Состав\s*:\s*/i, '');
+        d = typoUnits(d);
+        d = typoPunct(d, false);
+        d = d.replace(/(^|[^А-Яа-яЁё])([А-ЯЁ]{4,})(?![А-Яа-яЁё])/g, function (m, pre, w) {
+            if (TYPO_ACRO[w]) return m;
+            if (pre === '' || pre === '«') return pre + w.charAt(0) + w.slice(1).toLowerCase();
+            return pre + w.toLowerCase();
+        });
+        if (!/^\d+[.,]/.test(d) && !/(?:^|,\s*)(?:Ролл|Темпура|Запеч|Суши|Нигири|Донер|Комбо|Мистер|Снежно)\b/.test(d)) {
+            var caps = d.match(/,\s+[А-ЯЁ][а-яё]{2,}/g) || [];
+            if (caps.length >= 3) {
+                d = d.replace(/(,\s+)([А-ЯЁ])([а-яё]+)/g, function (m, a, b, c) { return a + b.toLowerCase() + c; })
+                     .replace(/([А-Яа-яЁё]\s+)([А-ЯЁ])([а-яё]{2,})/g, function (m, a, b, c) { return a + b.toLowerCase() + c; });
+            }
+        }
+        return typoCapFirst(d);
+    }
     function typoCat(name) {
         if (!name) return name;
-        return typoDecaps(typoQuotes(String(name).trim()));
+        var n = typoDecaps(typoBalanceQuotes(typoQuotes(typoMixedScript(String(name).trim()))));
+        n = n.replace(/^Соуса(?=$|\s)/, 'Соусы');
+        return typoCapFirst(n);
     }
     function typoDish(d, catName) {
         if (!d || d._typoDone || !d.name) return d;
         d._typoDone = true;
-        var n = typoQuotes(String(d.name).trim());
+        var n = typoMixedScript(String(d.name).trim());
+        if (TYPO_HOT_EMOJI.test(n)) {
+            TYPO_HOT_EMOJI.lastIndex = 0;
+            n = n.replace(TYPO_HOT_EMOJI, ' ').trim();
+            d.hot = true;
+        }
+        n = typoBalanceQuotes(typoQuotes(n));
         var sw = typoStripWeight(n);
         n = sw.name;
-        if (sw.wt) {
-            var hasSizes = !!(d.sizes && d.sizes.length);
-            var wtStr = d.wt ? String(d.wt).trim() : '';
-            var wtHasNum = /\d/.test(wtStr) && !/^0[.,]1\s*г/i.test(wtStr);
-            var hasRealW = !!(d.w && d.w > 1) || !!d.unit;
-            if (!hasSizes) {
-                if (/^0[.,]1\s*г/i.test(wtStr)) {
-                    d.wt = sw.wt;
-                } else if (!wtHasNum && !hasRealW) {
-                    d.wt = wtStr ? sw.wt + ' · ' + wtStr : sw.wt;
-                }
-            }
-        }
+        n = typoGrocery(n);
+        n = typoUnits(n);
+        n = typoPunct(n, true);
         n = typoDecaps(n);
         n = typoStripDishQuotes(n, catName);
+        n = typoCapFirst(n);
         d.name = n;
+        var hasSizes = !!(d.sizes && d.sizes.length);
+        if (d.wt) {
+            d.wt = typoUnits(typoQuotes(String(d.wt).trim()));
+            if (TYPO_WT_BOGUS.test(d.wt)) { d.wt = ''; if (d.w && d.w <= 1) d.w = 0; }
+        }
+        if (hasSizes) {
+            for (var i = 0; i < d.sizes.length; i++) {
+                var sz = d.sizes[i];
+                if (!sz) continue;
+                if (sz[1]) sz[1] = typoCapFirst(typoUnits(typoQuotes(String(sz[1]).trim())));
+                if (sz[3]) {
+                    sz[3] = typoUnits(typoQuotes(String(sz[3]).trim()));
+                    if (!typoIsWeightOrSize(sz[3])) sz[3] = sw.wt || '';
+                } else if (sw.wt) {
+                    sz[3] = sw.wt;
+                }
+            }
+            if (sw.wt && (!d.wt || !typoIsWeightOrSize(d.wt))) d.wt = sw.wt;
+            else if (d.wt && !typoIsWeightOrSize(d.wt)) d.wt = '';
+        } else if (sw.wt) {
+            var wtStr = d.wt ? String(d.wt).trim() : '';
+            var wtHasNum = /\d/.test(wtStr);
+            var hasRealW = !!(d.w && d.w > 1) || !!d.unit;
+            if (!wtHasNum && !hasRealW) {
+                d.wt = wtStr ? sw.wt + ' · ' + wtStr : sw.wt;
+            }
+        }
+        if (d.desc) d.desc = typoDesc(d.desc);
         return d;
     }
     function typoMenu(menu, dishes) {
@@ -25359,7 +25529,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         return menu || [];
     }
     function typo(t, wid) {
-        if (t && /["„“”]|««|»»/.test(t)) t = typoQuotes(t);
+        if (t && /["„“”]|««|»»|(?:^|[\s(\u00a0\/–—-])»/.test(t)) t = typoQuotes(t);
         if (!/\s/.test(t)) return t;
         for (var i = 0; i < 2; i++) {   // дважды — для идущих подряд коротких слов: «и в доме»
             t = t.replace(/(^|[\s(«"„])([А-Яа-яЁёA-Za-z]{1,3}|[А-Яа-яЁё]{1,5}\.|пр-т|б-р|№|\d+-[а-яё]{1,3})[ \t]+(?=\S)/g, '$1$2' + NB);
