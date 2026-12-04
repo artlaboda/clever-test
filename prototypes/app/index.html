@@ -6905,7 +6905,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
                         DISHES[k] = d;
                     });
                 }
-                MENUS[id] = (data && data.menu) || [];
+                MENUS[id] = typoMenu((data && data.menu) || [], data && data.dishes);
                 delete V_MENUS_PROM[id];
                 return MENUS[id];
             })
@@ -7125,7 +7125,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '04.12 · 15:25';
+    var BUILD = '04.12 · 15:38';
 
     /* ── состояние ── */
     var S = {
@@ -25237,7 +25237,129 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (m[2].replace(/[^0-9A-Za-zА-Яа-яЁёІіЎў]/g, '').length > 10 || (m[1] + m[2]).length > 26) return t;
         return t.slice(0, m.index) + m[1] + NB + m[2] + m[3];
     }
+    // правила типографики 04.12 (TYPOGRAPHY_GUIDE.md):
+    // 1) без КАПСА в меню (разделы и названия блюд — с прописной, дальше строчными; аббревиатуры сохраняются)
+    // 2) без граммовки в названиях блюд — вырезается и переносится в специальное поле веса (d.wt)
+    // 3) кавычки — только «ёлочки» везде (никаких лапок „…“ / “…” и прямых "…", даже в одном слове без пробелов)
+    // 4) одно блюдо не берётся в кавычки целиком; названия соусов — без кавычек
+    var TYPO_ACRO = { WOK: 1, BBQ: 1, VIP: 1, XL: 1, XXL: 1, SOS: 1, RICH: 1, KFC: 1, ZERO: 1, TV: 1, DJ: 1, PH: 1, 'РБ': 1, 'ТЦ': 1, 'ТРЦ': 1, 'БЦ': 1, 'СССР': 1 };
+    var TYPO_W_PAREN = /\s*\(\s*(\d+(?:[.,\/+\-–]\d+)*)\s*(г|гр\.?|кг|мл|л)\s*\)/gi;
+    var TYPO_W_INLINE = /(?:,\s*|\s+)(?:вес\s+)?(\d+(?:[.,\/+\-–]\d+)*)\s*(г|гр\.?|кг|мл|л)\.?(?=\s|$|[,;])/gi;
+    function typoQuotes(t) {
+        if (!t || !/["„“”]|««|»»/.test(t)) return t;
+        t = t.replace(/[„“]([^„“”\n]+)[“”]/g, '«$1»');
+        for (var i = 0; i < 2; i++) {
+            t = t.replace(/(^|[\s(\u00a0\/–—-])"([^"\n]+)"(?=$|[\s.,;:!?)\u00a0\/–—-]|"|\()/g, '$1«$2»');
+        }
+        t = t.replace(/(^|[\s(\u00a0\/–—-])"([^"\n]+)"/g, '$1«$2»');
+        t = t.replace(/«{2,}/g, '«').replace(/»{2,}/g, '»').replace(/»"/g, '»').replace(/"«/g, '«');
+        return t;
+    }
+    function typoDecaps(t) {
+        if (!t || !/[А-ЯЁ]/.test(t)) return t;
+        var cyr = t.match(/[А-Яа-яЁё]/g) || [], up = t.match(/[А-ЯЁ]/g) || [];
+        if (cyr.length >= 4 && up.length / cyr.length >= 0.7) {
+            t = t.replace(/[А-ЯЁA-Z]+/g, function (w) { return TYPO_ACRO[w] ? w : w.toLowerCase(); });
+            t = t.replace(/^([^А-Яа-яЁёA-Za-z]*)([а-яёa-z])/, function (m, a, b) { return a + b.toUpperCase(); });
+            t = t.replace(/«([а-яёa-z])/g, function (m, a) { return '«' + a.toUpperCase(); });
+            return t;
+        }
+        return t.replace(/(^|[^А-Яа-яЁё])([А-ЯЁ]{4,})(?![А-Яа-яЁё])/g, function (m, pre, w) {
+            if (TYPO_ACRO[w]) return m;
+            if (pre === '' || pre === '«') return pre + w.charAt(0) + w.slice(1).toLowerCase();
+            return pre + w.toLowerCase();
+        });
+    }
+    function typoNormWt(num, unit) {
+        var u = unit.toLowerCase().replace(/\.$/, '');
+        if (u === 'гр') u = 'г';
+        return num.replace(/\./g, ',') + ' ' + u;
+    }
+    function typoStripWeight(name) {
+        var ext = '', n = name;
+        TYPO_W_PAREN.lastIndex = 0;
+        n = n.replace(TYPO_W_PAREN, function (m, num, u) {
+            if (!ext) ext = typoNormWt(num, u);
+            return '';
+        });
+        if (n === name) {
+            TYPO_W_INLINE.lastIndex = 0;
+            n = n.replace(TYPO_W_INLINE, function (m, num, u, off, str) {
+                var before = str.slice(0, off);
+                var qOpen = (before.match(/«/g) || []).length, qClose = (before.match(/»/g) || []).length;
+                if (qOpen !== qClose) return m;
+                if (!ext) ext = typoNormWt(num, u);
+                return '';
+            });
+        }
+        n = n.replace(/\s{2,}/g, ' ').replace(/^[\s,-]+|[\s,-]+$/g, '');
+        return { name: n || name, wt: ext };
+    }
+    function typoStripDishQuotes(name, catName) {
+        var full = /^«([^«»]+)»$/.exec(name);
+        if (full) return full[1].trim();
+        var isSauceCat = /соус/i.test(catName || '');
+        var isSauceDish = /^(?:вегетарианский\s+)?соус(?:ы|а)?\b|^(?:кетчуп|джем)\b/i.test(name);
+        if (isSauceDish || (isSauceCat && /соус/i.test(name))) {
+            name = name.replace(/«([^«»]+)»/g, function (m, inner) {
+                if (/^[А-ЯЁ][а-яё]/.test(inner)) return inner.charAt(0).toLowerCase() + inner.slice(1);
+                return inner;
+            });
+        }
+        return name;
+    }
+    function typoCat(name) {
+        if (!name) return name;
+        return typoDecaps(typoQuotes(String(name).trim()));
+    }
+    function typoDish(d, catName) {
+        if (!d || d._typoDone || !d.name) return d;
+        d._typoDone = true;
+        var n = typoQuotes(String(d.name).trim());
+        var sw = typoStripWeight(n);
+        n = sw.name;
+        if (sw.wt) {
+            var hasSizes = !!(d.sizes && d.sizes.length);
+            var wtStr = d.wt ? String(d.wt).trim() : '';
+            var wtHasNum = /\d/.test(wtStr) && !/^0[.,]1\s*г/i.test(wtStr);
+            var hasRealW = !!(d.w && d.w > 1) || !!d.unit;
+            if (!hasSizes) {
+                if (/^0[.,]1\s*г/i.test(wtStr)) {
+                    d.wt = sw.wt;
+                } else if (!wtHasNum && !hasRealW) {
+                    d.wt = wtStr ? sw.wt + ' · ' + wtStr : sw.wt;
+                }
+            }
+        }
+        n = typoDecaps(n);
+        n = typoStripDishQuotes(n, catName);
+        d.name = n;
+        return d;
+    }
+    function typoMenu(menu, dishes) {
+        var map = dishes || DISHES;
+        if (menu && menu.length) {
+            for (var i = 0; i < menu.length; i++) {
+                var s = menu[i];
+                if (!s) continue;
+                s.name = typoCat(s.name);
+                var items = s.items || [];
+                for (var j = 0; j < items.length; j++) {
+                    var d = map[items[j]];
+                    if (d) typoDish(d, s.name);
+                }
+            }
+        }
+        if (dishes) {
+            Object.keys(dishes).forEach(function (k) {
+                var d = dishes[k];
+                if (d && !d._typoDone) typoDish(d, '');
+            });
+        }
+        return menu || [];
+    }
     function typo(t, wid) {
+        if (t && /["„“”]|««|»»/.test(t)) t = typoQuotes(t);
         if (!/\s/.test(t)) return t;
         for (var i = 0; i < 2; i++) {   // дважды — для идущих подряд коротких слов: «и в доме»
             t = t.replace(/(^|[\s(«"„])([А-Яа-яЁёA-Za-z]{1,3}|[А-Яа-яЁё]{1,5}\.|пр-т|б-р|№|\d+-[а-яё]{1,3})[ \t]+(?=\S)/g, '$1$2' + NB);
@@ -25256,8 +25378,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (!wid) return t;   // правила 17.11 — не в шторке адреса (1.2 «самая правильная») и не в адресах, которые раскладываем сами
         t = t.replace(/[ \t]+(?=· )/g, NB)                                      // слово · интерпункт
             .replace(/(^|[\s(«])−[ \t\u00a0]+(?=\d)/g, '$1−')                   // −15%: минус от числа не отделяем
-            .replace(/(\d)-(\d+)(?=[ \t\u00a0](?:мин|ч|см|кг|г|мл|л|%|\u20C5)(?![А-Яа-яЁё]))/g, '$1–$2')   // 10-15 мин → 10–15 мин
-            .replace(/(^|[\s(\u00a0])"([^"\n]*[А-Яа-яЁё][^"\n]*)"/g, '$1«$2»');   // "кавычки" → «ёлочки»
+            .replace(/(\d)-(\d+)(?=[ \t\u00a0](?:мин|ч|см|кг|г|мл|л|%|\u20C5)(?![А-Яа-яЁё]))/g, '$1–$2');   // 10-15 мин → 10–15 мин
         return wid === 'bal' ? t : typoWid(t);   // 19.11: «Стараемся заголовок уравновесить по ширине… Соус к шашлыку / в подарок» — склейка «шашлыку в подарок» оставляла «Соус» одного
     }
     function typoNode(root) {
@@ -25268,6 +25389,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         for (var n = w.nextNode(); n; n = w.nextNode()) txNode(n);   // перевод (если язык не русский) и типографика
         txAttrs(root);                                                 // подписи: placeholder, aria-label, title
     }
+    Object.keys(MENUS).forEach(function (k) { typoMenu(MENUS[k], DISHES); });
     typoNode(app);
     new MutationObserver(function (ms) {
         ms.forEach(function (m) {
