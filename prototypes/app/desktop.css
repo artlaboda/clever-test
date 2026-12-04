@@ -249,7 +249,7 @@ html.desk #s-home .promo {
     width: calc((100% - 3 * var(--promo-gap)) / 4); gap: 12px;
 }
 html.desk #s-home .promo__banner { padding-block: 20px 22px; gap: 34px; container-type: inline-size; }
-html.desk #s-home .promo .rest__name { min-width: 0; overflow-wrap: anywhere; }
+html.desk #s-home .promo .rest__name { min-width: 0; overflow-wrap: break-word; }
 @media (hover: hover) {
     html.desk #s-home .promo__banner { transition: transform .52s cubic-bezier(.28, .52, .32, 1); will-change: transform; }
     /* Слой тени стоит рядом с лентой, где её не обрезают края прокрутки. */
@@ -275,7 +275,7 @@ html.desk #s-home .promo .rest__name { min-width: 0; overflow-wrap: anywhere; }
 html.desk #s-home .promo .promo__cut { transition: scale .6s cubic-bezier(.28, .52, .32, 1), rotate .6s cubic-bezier(.28, .52, .32, 1); scale: 1.16; transform-origin: 70% 50%; }
 html.desk #s-home .promo:hover .promo__cut { scale: 1.24; }
 html.desk #s-home .promo__title { font-size: clamp(17px, 11cqi, 28px); }
-html.desk #s-home .promo__text { width: 61%; max-width: none; overflow-wrap: anywhere; }
+html.desk #s-home .promo__text { width: 61%; max-width: none; overflow-wrap: break-word; }
 html.desk #s-home .promo__sub { font-size: clamp(12px, 5.5cqi, 14px); text-wrap: pretty; }
 html.desk #s-home .promo__media {
     display: block; position: absolute; inset: 0 0 0 auto; width: 38%; overflow: hidden; pointer-events: none;

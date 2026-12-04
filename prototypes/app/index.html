@@ -846,7 +846,7 @@ a.btn2 { display: inline-flex; align-items: center; text-decoration: none; }   /
 .badge--d { background: rgba(20, 12, 14, .72); color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .badge svg.i { width: 14px; height: 14px; stroke-width: 2.1; }
 .rest__row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; }
-.rest__name { font: 650 18px/1.15 var(--font); letter-spacing: -.016em; min-width: 0; overflow-wrap: anywhere; }
+.rest__name { font: 650 18px/1.15 var(--font); letter-spacing: -.016em; min-width: 0; overflow-wrap: break-word; }
 .rest__meta { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; color: var(--muted); font: 500 13.5px/1.25 var(--font); }
 .rest__meta span { display: inline-flex; align-items: center; }
 .rest__meta span + span::before { content: "·"; margin: 0 7px; color: var(--faint); }
@@ -7142,7 +7142,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '04.12 · 22:31';
+    var BUILD = '04.12 · 22:41';
 
     /* ── состояние ── */
     var S = {
@@ -25491,7 +25491,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (LANG === 'en') { var res = r == null ? core : r; if (/[А-Яа-яЁёІіЎў]/.test(res)) r = trEnFallback(res); }
         return (C[src] = r == null ? src : m[1] + r + m[3]);
     }
-    function typoNew(n) { var p = n.parentNode; return !trSkip(n) && !(p && p.closest && p.closest('.has-map, .csheet, .scroll--ghost')) && (p && p.closest && p.closest('.dls__t, .promo__sub, .ups b') ? 'bal' : true); }   // 'bal' — узкие заголовки без склейки последнего слова с предыдущим   // правила типографики 17.11 (typo, wid)
+    function typoNew(n) { var p = n.parentNode; return !trSkip(n) && !(p && p.closest && p.closest('.has-map, .csheet, .scroll--ghost')) && (p && p.closest && p.closest('.dls__t, .promo__sub, .ups b, .rest__name, .dcard__body > b, .item__body > b') ? 'bal' : true); }   // 'bal' — узкие заголовки без склейки последнего слова с предыдущим   // правила типографики 17.11 (typo, wid)
     function trSkip(n) { var p = n.parentNode; return !!(p && p.closest && p.closest('[translate="no"], [data-st], .addr__run')); }   // адрес, который раскладываем сами (stFit, headLayout), — уже на языке приложения
     // текстовый узел: перевод (кроме русского) и типографика; оригинал — в _ru, наше значение — в _tv (его не трогаем повторно)
     // буква в кружке аватара — первая буква имени на языке приложения
@@ -25609,7 +25609,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     var TYPO_WID = /([^ \t\n]+)[ \t]+([^ \t\n]+)([ \t\n]*)$/;
     function typoWid(t) {
         var m = TYPO_WID.exec(t); if (!m || !/[ \t]/.test(t.slice(0, m.index))) return t;
-        if (m[2].replace(/[^0-9A-Za-zА-Яа-яЁёІіЎў]/g, '').length > 10 || (m[1] + m[2]).length > 26) return t;
+        var lim = m[2].indexOf(NB) >= 0 ? 18 : 26;
+        if (m[2].replace(/[^0-9A-Za-zА-Яа-яЁёІіЎў]/g, '').length > 10 || (m[1] + m[2]).length > lim) return t;
         return t.slice(0, m.index) + m[1] + NB + m[2] + m[3];
     }
     // правила типографики 04.12 (TYPOGRAPHY_GUIDE.md, правила 1–14):
@@ -25898,6 +25899,15 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         }
         return menu || [];
     }
+    function typoRest(r) {
+        if (!r || r._typoDone || !r.name) return r;
+        r._typoDone = true;
+        var n = typoMixedScript(String(r.name).trim());
+        n = typoBalanceQuotes(typoQuotes(n));
+        n = typoPunct(n, true);
+        r.name = n;
+        return r;
+    }
     function typo(t, wid) {
         if (t && /["„“”]|««|»»|(?:^|[\s(\u00a0\/–—-])»/.test(t)) t = typoQuotes(t);
         if (!/\s/.test(t)) return t;
@@ -25912,7 +25922,8 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         // дефис внутри «пр-т», «б-р», «пр-д», «кв-л», «тр-т», «мкр-н» и в «4-й», «2-я» — без переноса после него (06.11: «пр- / т Независимости» —
         // «так переносить точно нельзя»). Склейка U+2060 (word joiner) не видна и места не занимает
         t = t.replace(/(^|[^А-Яа-яЁё\u2060])(пр|б|кв|тр|мкр)-(?=(?:т|р|д|л|н)(?![А-Яа-яЁё]))/g, '$1$2-\u2060').replace(/(\d)-(?=[а-яё]{1,3}(?![А-Яа-яЁё]))/g, '$1-\u2060');
-        t = t.replace(/(\d)[ \t]+(?=[А-Яа-яЁёA-Za-z%₽\u20C5])/g, '$1' + NB)   // 30 минут, 8 из 9, 15 ⃅ (знак рубля)
+        // 04.12 (правило 15): к следующему слову клеим только самостоятельные числа и не склеиваем поверх уже склеенного предлога («2.0 на\u00a0Московском»)
+        t = t.replace(/(^|[\s(«—–−-])(\d+(?:[.,]\d+)?)[ \t]+(?=(?:[А-Яа-яЁёA-Za-z]{1,3}\u00a0\d|[А-Яа-яЁёA-Za-z%₽\u20C5][^\s\u00a0]*(?:[\s.,;:!?)]|$)))/g, '$1$2' + NB)   // 30 минут, 8 из 9, 15 ⃅
             .replace(/,[ \t]+(?=\d)/g, ',' + NB)                              // ул., 26
             .replace(/[ \t]+(?=[—–] )/g, NB);                                   // слово — тире
         if (!wid) return t;   // правила 17.11 — не в шторке адреса (1.2 «самая правильная») и не в адресах, которые раскладываем сами
@@ -25929,6 +25940,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         for (var n = w.nextNode(); n; n = w.nextNode()) txNode(n);   // перевод (если язык не русский) и типографика
         txAttrs(root);                                                 // подписи: placeholder, aria-label, title
     }
+    allRests().forEach(typoRest);
     Object.keys(MENUS).forEach(function (k) { typoMenu(MENUS[k], DISHES); });
     typoNode(app);
     new MutationObserver(function (ms) {
