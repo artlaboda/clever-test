@@ -6888,9 +6888,26 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     function restMenu(id) { var r = rest(id); if (r && r.city === 'vitebsk') return MENUS[id] || []; return MENUS[id] || (r && r.menu && MENUS[r.menu]) || MENUS.dominos; }
     function restDealsRules(id) { var r = rest(id); if (r && r.city === 'vitebsk') return DEAL_RULES[id] || []; return DEAL_RULES[id] || (r && r.menu && DEAL_RULES[r.menu]) || []; }
     var V_MENUS_PROM = {}, V_MENUS_ERR = {};
+    var V_ADDONS = null, V_ADDONS_PROM = null;
+    function loadVitebskAddons() {
+        if (V_ADDONS) return Promise.resolve(V_ADDONS);
+        if (V_ADDONS_PROM) return V_ADDONS_PROM;
+        V_ADDONS_PROM = fetch('addons.json?v=0412a')
+            .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+            .then(function (data) {
+                V_ADDONS = data;
+                V_ADDONS_PROM = null;
+                var cr = S.cartRest && rest(S.cartRest);
+                if (cr && cr.city === 'vitebsk' && S.cart.length && (S.stack[S.stack.length - 1] === 'cart' || deskOn())) renderCart();
+                return V_ADDONS;
+            })
+            .catch(function () { V_ADDONS_PROM = null; return null; });
+        return V_ADDONS_PROM;
+    }
     function loadVitebskMenu(id) {
         var r = rest(id);
         if (!r || r.city !== 'vitebsk') return Promise.resolve(restMenu(id));
+        loadVitebskAddons();
         if (MENUS[id]) return Promise.resolve(MENUS[id]);
         if (V_MENUS_PROM[id]) return V_MENUS_PROM[id];
         delete V_MENUS_ERR[id];
@@ -7125,7 +7142,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '04.12 · 16:48';
+    var BUILD = '04.12 · 18:05';
 
     /* ── состояние ── */
     var S = {
@@ -16598,6 +16615,247 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     document.addEventListener('keydown', function (e) { if (e.target.id === 'promoField' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); promoApply(); } });   // «Готово» на клавиатуре
     document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.pfield__x, .pfield__go')) e.preventDefault(); });   // крестик и стрелка не уводят курсор из поля
 
+    /* ── Кросс-селлинг, апселлинг и сервис в корзине (Витебск: addons.json + ADDONS_RULES.md) ──
+       Для всех 127 заведений Витебска объединяем предрасчитанный граф связей блюд (Noisy-OR + консенсус + recency),
+       применяем насыщение ролей (соло/группа), диетический фильтр (веган/вегетарианство), мосты к минимальному заказу
+       и бесплатной доставке, ценовое якорение и 6-слотовую выкладку. Для Минска остаётся прежняя выборка. */
+    function upsBaseName(s) {
+        return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[«»"„“”'’`()\[\]]/g, ' ')
+            .replace(/\b\d+(?:[.,]\d+)?\s*(?:г|гр|кг|мл|л|см|шт)\.?\b/g, '').replace(/\bсоус(?:а|ы)?\b/g, '').replace(/\s+/g, ' ').trim();
+    }
+    var UPS_CONT_ROLE = { drink: 'dc', fries: 'sd', sauce: 'sa', sour_cream: 'sm', soy_kit: 'sk', bread: 'br', soup: 'sp', dessert: 'ds' };
+    var UPS_DAIRY_RE = /(^|[^а-яa-z])(панир|cheese|butter|сыр|сливоч|творог|молок|сметан|йогурт|маскарпоне|моцарелл|пармезан)/i;
+    function cartUpsell(r, t) {
+        var fallback = function () {
+            return restMenu(r.id).reduce(function (a, s) { return a.concat(s.items); }, [])
+                .filter(function (id) { return !dishQty(id); }).slice(-5).reverse()
+                .map(function (id) { return { id: id }; });
+        };
+        if (!r || r.city !== 'vitebsk') return fallback();
+        if (!V_ADDONS) { loadVitebskAddons(); return fallback(); }
+        var rd = V_ADDONS.restaurants && V_ADDONS.restaurants[r.id];
+        if (!rd || !rd.l) return fallback();
+
+        var items = live();
+        if (!items.length) items = S.cart;
+        if (!items.length) return [];
+
+        var rules = V_ADDONS.rules || {};
+        var car = rules.carousel || {}, aggR = rules.aggregation || {}, satAll = rules.saturationMultipliers || {};
+        var brR = rules.thresholdBridges || {}, ancR = rules.priceAnchoring || {};
+        var maxSlots = car.maxSlots || 6, minScore = car.minScoreThreshold || 24;
+        var maxPerRole = car.maxPerRole || 2, maxPerFam = car.maxPerFlavorFamily || 1;
+        var goods = t ? t.goods : 0;
+
+        // 1. Анализ активной корзины (ID, имена, подарочные блюда, роли, масштаб, диета)
+        var inCart = {}, inNames = {}, roleCnt = {}, mainQty = 0, hasShare = false;
+        var hasAnimal = false, hasVeg = false, hasVegan = false;
+        var addRole = function (rk, n) { if (rk) roleCnt[rk] = (roleCnt[rk] || 0) + (n || 1); };
+        items.forEach(function (c) {
+            inCart[c.dish] = 1;
+            var d = DISHES[c.dish];
+            if (d && d.name) inNames[upsBaseName(d.name)] = 1;
+            var meta = rd.d && rd.d[c.dish];
+            if (meta) {
+                var rk = meta[0], dk = meta[1], sc = meta[2], cont = meta[4];
+                addRole(rk, c.qty || 1);
+                if (rk === 'mn') mainQty += (c.qty || 1);
+                if (sc === 2) hasShare = true;
+                if (dk === 'm' || dk === 'p' || dk === 'f') hasAnimal = true;
+                else if (dk === 'g') hasVegan = true;
+                else if (dk === 'v') hasVeg = true;
+                if (cont && cont.length) cont.forEach(function (ck) { addRole(UPS_CONT_ROLE[ck], c.qty || 1); });
+            }
+        });
+        // Исключаем уже полученный бесплатный подарок акции (чтобы не продавать гостю то, что уже в подарок!)
+        var earnedGifts = (t && t.deals && t.deals.gifts) || [];
+        if (earnedGifts.length) {
+            earnedGifts.forEach(function (g) {
+                if (g && g.dish) {
+                    inCart[g.dish] = 1;
+                    var gd = DISHES[g.dish];
+                    if (gd && gd.name) inNames[upsBaseName(gd.name)] = 1;
+                    var gm = rd.d && rd.d[g.dish];
+                    if (gm) addRole(gm[0], 1);
+                }
+            });
+        }
+        var gd = satAll.groupDetection || {};
+        var isGroup = goods >= (gd.minCartGoods || 45) || mainQty >= (gd.minMainItems || 2) || (gd.shareItemTriggersGroup !== false && hasShare);
+        var sat = (isGroup ? satAll.group : satAll.solo) || {};
+        var allVegan = hasVegan && !hasAnimal && !hasVeg;
+        var allVeg = (hasVeg || hasVegan) && !hasAnimal;
+
+        var minGap = (r.min && goods < r.min) ? (r.min - goods) : 0;
+        var freeGap = (r.freeFrom && goods < r.freeFrom) ? (r.freeFrom - goods) : 0;
+        var fee = r.fee || rd.fee || 5;
+
+        // 2. Агрегация предрасчитанного графа по всем блюдам корзины (Noisy-OR + консенсус + recency)
+        var pool = {}, lastIdx = items.length - 1;
+        var recBoost = aggR.recencyBoostLastItem || 1.10;
+        var consBonus = aggR.consensusBonusPerExtraSource || 0.08;
+        items.forEach(function (c, idx) {
+            var links = rd.l[c.dish];
+            if (!links || !links.length) return;
+            var rb = (idx === lastIdx && items.length > 1) ? recBoost : 1.0;
+            links.forEach(function (lk) {
+                var tid = lk[0], prob = lk[1], edge = lk[2], reason = lk[3];
+                if (inCart[tid]) return;
+                var td = DISHES[tid];
+                if (!td) return;
+                var bn = upsBaseName(td.name);
+                if (bn && inNames[bn]) return;
+                var p = Math.min(0.98, (prob / 100) * rb);
+                var cur = pool[tid];
+                if (!cur) {
+                    pool[tid] = { id: tid, no: p, hits: 1, bestP: p, edge: edge, reason: reason, baseName: bn };
+                } else {
+                    cur.no = 1 - (1 - cur.no) * (1 - p);
+                    cur.hits += 1;
+                    if (p > cur.bestP) { cur.bestP = p; cur.edge = edge; cur.reason = reason; }
+                }
+            });
+        });
+
+        // 3. Живые бизнес-правила корзины (насыщение, диета, ценовой якорь, мосты до min/freeFrom)
+        var rolePoolCnt = {}, totalPoolCands = 0;
+        Object.keys(pool).forEach(function (tid) {
+            var td = DISHES[tid], meta = (rd.d && rd.d[tid]) || ['mn', 'n', 1, 'generic'];
+            var rk = meta[0], dk = meta[1];
+            if (rk === 'ex') return;
+            if (allVeg && (dk === 'm' || dk === 'p' || dk === 'f')) return;
+            if (allVegan && (rk === 'sm' || UPS_DAIRY_RE.test(td.name || ''))) return;
+            rolePoolCnt[rk] = (rolePoolCnt[rk] || 0) + 1;
+            totalPoolCands += 1;
+        });
+        var cands = [];
+        Object.keys(pool).forEach(function (tid) {
+            var c = pool[tid], td = DISHES[tid], meta = (rd.d && rd.d[tid]) || ['mn', 'n', 1, 'generic'];
+            var rk = meta[0], dk = meta[1], fam = meta[3] || rk;
+            if (rk === 'ex') return;
+            // Строгий диетический фильтр по всей корзине
+            if (allVeg && (dk === 'm' || dk === 'p' || dk === 'f')) return;
+            if (allVegan && (rk === 'sm' || UPS_DAIRY_RE.test(td.name || ''))) return;
+
+            var score = Math.min(aggR.maxProb || 99, c.no * 100 * (1 + Math.min(c.hits - 1, 3) * consBonus));
+
+            // Насыщение ролей: если роль уже закрыта в корзине, уводим её из первых слотов;
+            // но не обнуляем основную полку моно-заведений (бабл-ти, кондитерские) и одноролевых пулов
+            var isPrimaryMono = (rd.a === 'tea_bubble' && (rk === 'dc' || rk === 'dh')) || (rd.a === 'desserts_sweets' && rk === 'ds');
+            var hasOtherRoles = (totalPoolCands - (rolePoolCnt[rk] || 0)) >= 2;
+            if (rk === 'sk' && roleCnt.sk >= 1) score *= (sat.sk != null ? sat.sk : 0);
+            else if (rk === 'sc' && roleCnt.sk >= 1) score *= (sat.sc_when_kit != null ? sat.sc_when_kit : 0.10);
+            else if (rk === 'ct' && roleCnt.ct >= 1) score *= (sat.ct != null ? sat.ct : 0.05);
+            else if (!isPrimaryMono && hasOtherRoles) {
+                if (rk === 'sa' && roleCnt.sa >= 2) score *= (sat.sa_2plus != null ? sat.sa_2plus : 0.15);
+                else if (rk === 'dc' && roleCnt.dc >= 2) score *= (sat.dc_2plus != null ? sat.dc_2plus : 0.22);
+                else if (roleCnt[rk] >= 1 && sat[rk] != null) score *= sat[rk];
+            }
+            var base = score;
+
+            // Ценовое якорение относительно текущего чека корзины
+            var pr = Number(td.price) || 0;
+            if (goods >= (ancR.smallCartBypassByn || 10) && rk !== 'sk' && rk !== 'sc' && rk !== 'ct' && rk !== 'sa' && rk !== 'sm' && rk !== 'sw' && rk !== 'br') {
+                var ratio = pr / goods;
+                if (ratio >= (ancR.sweetSpotMinRatio || 0.08) && ratio <= (ancR.sweetSpotMaxRatio || 0.42)) score *= (ancR.sweetSpotBoost || 1.08);
+                else if (ratio > (ancR.expensiveRatioThreshold || 1.15)) score *= (ancR.expensivePenalty || 0.72);
+            }
+
+            // Мосты до минимального заказа и бесплатной доставки (90% shoppers nudge)
+            var bridge = null;
+            if (brR.minOrder && brR.minOrder.enabled && minGap > 0) {
+                if (pr >= minGap * (brR.minOrder.minRatioOfGap || 0.80) && pr <= minGap * (brR.minOrder.maxRatioOfGap || 2.10) + (brR.minOrder.maxOverGapByn || 5)) {
+                    score *= (brR.minOrder.boost || 1.28);
+                    bridge = 'min';
+                }
+            } else if (brR.freeDelivery && brR.freeDelivery.enabled && freeGap > 0) {
+                var maxGap = Math.min(brR.freeDelivery.maxGapByn || 18, Math.max(10, fee * (brR.freeDelivery.maxGapFeeMultiplier || 3.2)));
+                if (freeGap <= maxGap && pr >= freeGap * (brR.freeDelivery.minRatioOfGap || 0.92) && pr <= freeGap + fee * (brR.freeDelivery.maxOverGapFeeMultiplier || 1.85)) {
+                    score *= (brR.freeDelivery.boost || 1.25);
+                    bridge = 'free';
+                }
+            }
+
+            var raw = score;
+            score = Math.min(99, Math.round(raw));
+            if (score < minScore) return;
+            cands.push({ id: tid, score: score, raw: raw, base: base, edge: c.edge, reason: c.reason, role: rk, fam: fam, baseName: c.baseName, bridge: bridge, price: pr });
+        });
+
+        cands.sort(function (a, b) { return b.raw - a.raw || b.base - a.base || a.price - b.price; });
+        if (!cands.length) return [];
+
+        // 4. Мерчандайзинговая выкладка слотов карусели (Position Bias: слоты 1–3 на первом экране!)
+        var out = [], usedIds = {}, usedNames = {}, usedRoles = {}, usedFams = {};
+        var distinctRoles = {};
+        cands.forEach(function (c) { distinctRoles[c.role] = 1; });
+        var availRoleCnt = Object.keys(distinctRoles).length;
+
+        var canTake = function (c, strictRole, strictFam) {
+            if (usedIds[c.id]) return false;
+            if (c.baseName && usedNames[c.baseName]) return false;
+            if (strictRole && usedRoles[c.role] >= 1) return false;
+            if (availRoleCnt >= 3 && (usedRoles[c.role] || 0) >= maxPerRole) return false;
+            if (strictFam && (usedFams[c.fam] || 0) >= maxPerFam) return false;
+            if (c.role === 'sc' && usedRoles.sk >= 1) return false;
+            return true;
+        };
+        var take = function (c) {
+            out.push(c);
+            usedIds[c.id] = 1;
+            if (c.baseName) usedNames[c.baseName] = 1;
+            usedRoles[c.role] = (usedRoles[c.role] || 0) + 1;
+            usedFams[c.fam] = (usedFams[c.fam] || 0) + 1;
+        };
+        var pickBest = function (pred, strictRole, strictFam) {
+            for (var i = 0; i < cands.length; i++) {
+                if (canTake(cands[i], strictRole, strictFam) && (!pred || pred(cands[i]))) { take(cands[i]); return true; }
+            }
+            return false;
+        };
+
+        var slotPlan = car.slotPlan || [];
+        for (var s = 0; s < maxSlots && out.length < maxSlots; s++) {
+            var sp = slotPlan[s] || {};
+            var topFree = null;
+            for (var k = 0; k < cands.length; k++) { if (canTake(cands[k], s < 3 && availRoleCnt >= 3, true)) { topFree = cands[k]; break; } }
+
+            var picked = false;
+            if (s === 0) {
+                // Слот 1: обязательный сервис (если ещё не в корзине и рядом с лидером) либо абсолютный лидер по raw-оценке
+                if (topFree) {
+                    picked = pickBest(function (c) { return c.edge === 'S' && !roleCnt[c.role] && c.base >= 78 && c.raw >= topFree.raw - 12; }, false, true);
+                }
+                if (!picked) picked = pickBest(null, false, true);
+            } else if (s === 1) {
+                // Слот 2: другая роль — приоритет напитку (если его нет в корзине и в слоте 1), если в пределах 14 п. от лучшего
+                if (!roleCnt.dc && !roleCnt.dh && !usedRoles.dc && !usedRoles.dh && topFree) {
+                    picked = pickBest(function (c) { return c.edge === 'B' && c.raw >= topFree.raw - 14; }, true, true);
+                }
+                if (!picked) picked = pickBest(null, availRoleCnt >= 2, true);
+            } else if (s === 2) {
+                // Слот 3: завершение трапезы — третья неповторённая роль (гарнир / стартер / салат / суп / контрастная пара)
+                picked = pickBest(null, availRoleCnt >= 3, true);
+            } else if (s === 3) {
+                // Слот 4: мост до минимальной суммы / бесплатной доставки (если есть сильный кандидат) либо лучшая новая роль
+                picked = pickBest(function (c) { return !!c.bridge && c.score >= 42; }, false, true);
+                if (!picked) picked = pickBest(null, availRoleCnt >= 4, true);
+            } else if (s === 4) {
+                // Слот 5: сладкий финал (десерт), если ещё не в корзине и не в слотах 1–4
+                if (!roleCnt.ds && !usedRoles.ds) {
+                    picked = pickBest(function (c) { return c.edge === 'D' && c.score >= 40; }, false, true);
+                }
+                if (!picked) picked = pickBest(null, false, true);
+            } else {
+                // Слот 6: резерв разнообразия
+                picked = pickBest(null, false, true);
+            }
+            if (!picked) picked = pickBest(null, false, false);
+            if (!picked) break;
+        }
+        return out;
+    }
+
     function renderCart(soft) {   // soft — «назад» из оформления: разметка та же — экран не трогаем
         pickSync();   // код убрали или заказ сменился — корешок билета на витрине срастается
         var scr = document.getElementById('s-cart');
@@ -16624,12 +16882,14 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         var t = cartTotals(), on = delivers(r), a = addr(S.addr);
         h += '<div class="scroll"><div class="citems">' + S.cart.map(cartRow).join('') + giftRows(t) + '</div>' + dlvHtml(r);
 
-        var ups = restMenu(r.id).reduce(function (a, s) { return a.concat(s.items); }, []).filter(function (id) { return !dishQty(id); }).slice(-5).reverse();
+        var ups = cartUpsell(r, t);
         if (ups.length) {
-            h += '<div class="sec"><div class="sec__head pad"><h2 class="h">Добавить к заказу?</h2></div><div class="hscroll">' + ups.map(function (id) {
-                var d = DISHES[id];
+            h += '<div class="sec"><div class="sec__head pad"><h2 class="h">Добавить к заказу?</h2></div><div class="hscroll">' + ups.map(function (u) {
+                var id = u.id, d = DISHES[id];
+                if (!d) return '';
+                var metaAttr = u.edge ? (' data-ups-edge="' + u.edge + '" data-ups-prob="' + u.score + '"' + (u.bridge ? ' data-ups-bridge="' + u.bridge + '"' : '')) : '';
                 // вся карточка — кнопка «добавить» (без отдельного «+»); есть опции/добавки — открываем карточку блюда
-                return '<button type="button" class="ups" data-act="' + (dishHasOpts(id) ? 'open-dish' : 'quick-add') + '" data-id="' + id + '" data-rest="' + r.id + '" aria-label="Добавить ' + esc(d.name) + ', ' + moneyShort(d.price) + ' руб.">' +
+                return '<button type="button" class="ups" data-act="' + (dishHasOpts(id) ? 'open-dish' : 'quick-add') + '" data-id="' + id + '" data-rest="' + r.id + '"' + metaAttr + ' aria-label="Добавить ' + esc(d.name) + ', ' + moneyShort(d.price) + ' руб.">' +
                     '<span class="ups__pic' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '">' + picTag(d.pic, d.name, 104) + '</span><b>' + esc(d.name) + '</b>' +
                     '<span class="ups__price num' + (d.sale ? ' is-sale' : '') + '">' + priceHtml(d) + '</span></button>';
             }).join('') + '</div></div>';
@@ -20735,7 +20995,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         inp.value = ''; renderSearchRes(''); inp.focus();
     }
     // для проверок: состояние и карты (код приложения — в замыкании)
-    window.__p = { get FXV_ROWS() { return FXV_ROWS; }, get auth() { return auth; }, crrPick: crrPick, get S() { return S; }, get sheetKind() { return sheetKind; }, DISHES: DISHES, addToCart: addToCart, cartTotals: cartTotals, renderCart: renderCart, ddText: ddText, authOpen: authOpen, authShieldOk: authShieldOk, live: live, tabFx: tabFx, cards: function () { return cards; }, card: function () { return cardLabel(mainCard()); } };
+    window.__p = { get FXV_ROWS() { return FXV_ROWS; }, get auth() { return auth; }, get V_ADDONS() { return V_ADDONS; }, RESTS: RESTS, VITEBSK_RESTS: VITEBSK_RESTS, rest: rest, restMenu: restMenu, pushScreen: pushScreen, loadVitebskAddons: loadVitebskAddons, loadVitebskMenu: loadVitebskMenu, cartUpsell: cartUpsell, crrPick: crrPick, get S() { return S; }, get sheetKind() { return sheetKind; }, DISHES: DISHES, addToCart: addToCart, cartTotals: cartTotals, renderCart: renderCart, ddText: ddText, authOpen: authOpen, authShieldOk: authShieldOk, live: live, tabFx: tabFx, cards: function () { return cards; }, card: function () { return cardLabel(mainCard()); } };
     /* ── Таб-бар: эффекты значков (07.11: «давай сделаем нижний бар на главной понаряднее: сейчас там просто иконки без эффектов, а
        весь сайт — с эффектами; хотя бы по 5 эффектов для каждой из иконок, в настройках; наведи красоту») ──
        Значки — свои SVG по частям: кусочек пиццы и пепперони, голова и плечи, линза и ручка, сердце, пакет и ручки. Касание

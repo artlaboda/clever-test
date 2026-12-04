@@ -7869,6 +7869,83 @@ test('типографика меню (04.12): правила 1–14 — без 
     await m._close();
     return { pass: !bad.length, detail: out.join('; ') + (bad.length ? '; ✗ ' + bad.join('; ') : '') };
 });
+test('корзина Витебск: кросс-селлинг, апселлинг и сервис (addons.json + ADDONS_RULES.md)', '04.12, владелец: связи между блюдами всех 127 заведений Витебска в addons.json и движок cartUpsell. Загрузка addons.json (127 заведений, 7746 блюд); «Вилкой не есть» — набор соевый+имбирь+васаби в слоте 1, после добавления уходит вместе с отдельными соусами; «Суши Дом» — «Комплект стандарт» на одиночный ролл и «Комплект Макси» на большой сет; «Суши Пицца Маркет» — изоляция кухонь (суши без дипов к бортику, пицца без соевого/васаби); «Шафран» — строгий веган-фильтр без мяса и молочного; «Иберия» — исключение подарка акции и «Чаевых»; «Быстрый Перекус» — вегетарианская шаурма без мясных допродаж; ширина карточек .ups ≤ 110 px, ошибок нет', async () => {
+    const http = require('http'), bad = [], out = [];
+    const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
+    const srv = http.createServer((req, res) => {
+        const rel = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html';
+        const fp = path.join(ROOT, rel);
+        if (!fp.startsWith(ROOT) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end(); return; }
+        res.writeHead(200, { 'Content-Type': mime[path.extname(fp).toLowerCase()] || 'application/octet-stream' });
+        fs.createReadStream(fp).pipe(res);
+    });
+    await new Promise(r => srv.listen(0, '127.0.0.1', r));
+    const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
+    let m;
+    try {
+        m = await open({ w: 402, h: 874, city: 'vitebsk', url });
+        const res = await m.evaluate(async () => {
+            const p = window.__p, errs = [];
+            const ad = await p.loadVitebskAddons();
+            if (!ad || !ad.stats || ad.stats.restaurants !== 127) errs.push('addons.json stats: ' + JSON.stringify(ad && ad.stats));
+            const run = async (rid, pickFn) => {
+                await p.loadVitebskMenu(rid);
+                p.S.cart = []; p.S.cartRest = null;
+                const ids = p.restMenu(rid).reduce((a, s) => a.concat(s.items), []);
+                const picks = pickFn(ids, p.DISHES, ad.restaurants[rid]);
+                for (const x of picks) {
+                    const id = typeof x === 'string' ? x : x.id, q = typeof x === 'string' ? 1 : (x.qty || 1);
+                    for (let i = 0; i < q; i++) p.addToCart(id, rid);
+                }
+                if (p.S.stack[p.S.stack.length - 1] !== 'cart') p.pushScreen('cart');
+                p.renderCart();
+                return {
+                    totals: p.cartTotals(),
+                    ups: [...document.querySelectorAll('#s-cart .ups')].map(el => ({
+                        id: el.dataset.id, name: (el.querySelector('b') || {}).textContent || '',
+                        edge: el.dataset.upsEdge || '', prob: +(el.dataset.upsProb || 0), w: Math.round(el.getBoundingClientRect().width)
+                    }))
+                };
+            };
+            const v1 = await run('v_vilkoi_ne_est', (ids, D) => [ids.find(i => D[i].name === 'Ролл «Филадельфия»')]);
+            if (!v1.ups.length || v1.ups[0].edge !== 'S' || !/набор/i.test(v1.ups[0].name)) errs.push('Вилкой не есть слот 1: ' + JSON.stringify(v1.ups[0]));
+            if (v1.ups.some(u => u.w > 110)) errs.push('ширина .ups > 110: ' + JSON.stringify(v1.ups.map(u => u.w)));
+            p.addToCart(v1.ups[0].id, 'v_vilkoi_ne_est'); p.renderCart();
+            const v1After = [...document.querySelectorAll('#s-cart .ups')].slice(0, 3).map(e => e.dataset.upsEdge || '');
+            if (v1After.includes('S')) errs.push('сервис остался в топ-3 после добавления набора: ' + JSON.stringify(v1After));
+
+            const sd1 = await run('v_sushidom', (ids, D) => [ids.find(i => /Филадельфия/i.test(D[i].name))]);
+            if (!sd1.ups.length || sd1.ups[0].name !== 'Комплект стандарт') errs.push('Суши Дом одиночный ролл: ' + JSON.stringify(sd1.ups[0]));
+            const sd2 = await run('v_sushidom', (ids, D) => [ids.find(i => /сет/i.test(D[i].name) && D[i].price >= 45)]);
+            if (!sd2.ups.length || !/макси/i.test(sd2.ups[0].name)) errs.push('Суши Дом большой сет: ' + JSON.stringify(sd2.ups[0]));
+
+            const spS = await run('v_sushi_pizza_market', (ids, D) => [ids.find(i => /Филадельфия/i.test(D[i].name))]);
+            if (spS.ups.some(u => /бортик/i.test(u.name))) errs.push('дип к пицце на суши: ' + JSON.stringify(spS.ups));
+            const spP = await run('v_sushi_pizza_market', (ids, D) => [ids.find(i => /Пицца|Пепперони|Маргарита/i.test(D[i].name) && D[i].price >= 15)]);
+            if (spP.ups.some(u => /соев|васаби|имбир|палочк/i.test(u.name))) errs.push('суши-приправы на пицце: ' + JSON.stringify(spP.ups));
+
+            const vg = await run('v_shafran', (ids, D, rd) => [ids.find(i => rd.d[i] && rd.d[i][1] === 'g' && rd.d[i][0] === 'mn')]);
+            const vgBad = vg.ups.filter(u => { const mt = ad.restaurants.v_shafran.d[u.id]; return (mt && ['m', 'p', 'f'].includes(mt[1])) || /панир|cheese|butter|сыр|сливоч|сметан|молок|йогурт/i.test(u.name); });
+            if (vgBad.length) errs.push('веган-фильтр нарушен: ' + JSON.stringify(vgBad));
+
+            const ib = await run('v_iberivtb', (ids, D) => [{ id: ids.find(i => D[i].price >= 18 && D[i].price <= 30 && !/чаев/i.test(D[i].name)), qty: 3 }]);
+            const gIds = ((ib.totals.deals && ib.totals.deals.gifts) || []).map(g => g.dish).filter(Boolean);
+            if (ib.ups.some(u => gIds.includes(u.id) || /чаев/i.test(u.name))) errs.push('Иберия подарок/чаевые в допродажах: ' + JSON.stringify(ib.ups));
+
+            const bp = await run('v_bystyperekus', (ids, D) => [ids.find(i => /Вегетариан/i.test(D[i].name))]);
+            if (bp.ups.length !== 0) errs.push('Быстрый Перекус вег-шаурма не пусто: ' + JSON.stringify(bp.ups));
+
+            return { stats: ad && ad.stats, errs };
+        });
+        if (res.errs.length) bad.push(...res.errs);
+        else out.push('127 заведений / ' + res.stats.dishes + ' блюд / ' + res.stats.links + ' связей, все 7 сценариев OK');
+        if (m._errs.length) bad.push('ошибки: ' + m._errs.join('; '));
+    } finally {
+        if (m) await m._close();
+        srv.close();
+    }
+    return { pass: !bad.length, detail: out.join('; ') + (bad.length ? '; ✗ ' + bad.join('; ') : '') };
+});
 test('адрес: «пр-т» не рвётся — плитка «Куда» и шапка раскладывают адрес по правилам, строки целые, тип отдельной строкой — полностью', '06.11: «пр-т с плохим переносом — с ужасным… можно не сокращать пр-т, а написать в первой строке — проспект». Оформление «Плитки», плитка «Куда»: «пр-т Независимости, 21» → «проспект / Независимости, 21»; «Партизанский пр-т, 150» → «Партизанский / проспект, 150»; ещё 6 длинных адресов — каждая строка влезает (scrollWidth ≤ ширины), браузер ничего не переносит сам (высота = строк × высота строки), ни одна строка не кончается сокращённым типом или числом, номер дома не один; после дефиса в «пр-т» — склейка U+2060. Шапка главной, «Две строки»: «пр-т Генерала Людникова, 15» — в две строки, первая — «проспект». Ошибок нет', async () => {
     const m = await open(), bad = [], out = [];
     await m.evaluate(() => localStorage.setItem('clever2-fxv', JSON.stringify({ co: 'bento' }))); await m.reload(); await m.waitForTimeout(1500);
