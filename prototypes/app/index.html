@@ -2518,6 +2518,11 @@ html.kb-on .sheet.has-map > .sheet__foot { padding-bottom: 12px; }
 .dish__rb .rbadge__n { margin-left: -13px; padding: 0 10px 0 21px; border-radius: 0 13px 13px 0; }
 .dish__rb svg { width: 11px; height: 11px; }
 .dish__rb--pic { position: absolute; left: 20px; bottom: 21px; z-index: 2; }   /* как метки сверху: 20 слева, 21 от края */
+.dish__wm { position: absolute; right: 20px; bottom: 25px; z-index: 2; height: 18px; aspect-ratio: 198.7 / 80; pointer-events: none; user-select: none; color: #fff; opacity: .20; }
+.dish__wm--dark { color: #000; opacity: .20; }
+.dish__wm svg { display: block; width: 100%; height: 100%; }
+.dish__stage:has(> .dcar__cart) .dish__wm { bottom: 54px; }
+html.desk :is(#sheet, #sheetUnder).is-dish .dish__wm { right: 24px; bottom: 26px; height: 22px; }
 .dish__rate { display: flex; margin: 0 0 6px; }
 .app:not([data-drate="photo"]) .dish__rb--pic, .app:not([data-drate="top"]) .dish__rate { display: none; }
 .app:not([data-drate="old"]) .dish__line .drate + .dish__meta::before { content: none; }
@@ -6216,7 +6221,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (isExtPic(name)) return name;
         var isV = name.indexOf('u/v-') === 0;
         var suf = (isV && !full) ? '-s' : '';
-        return IMG + name + suf + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-v-') === 0 || isV ? '?v=0512k' : name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : '');
+        return IMG + name + suf + (name.indexOf('p-') === 0 || name.indexOf('u/') === 0 ? '.webp' : '.jpg') + (name.indexOf('u/r-v-') === 0 || isV ? '?v=0712a' : name.indexOf('u/r-') === 0 || name.indexOf('u/dish-') === 0 || name.indexOf('p-') === 0 ? '?v=2811a' : '');
     }   // ?v — обложку или фото заменили под тем же именем: телефон не покажет прежнее из памяти
     function isRound(name) { return !!name && name.indexOf('p-') === 0; }
     function pizzaPic(pic, size) { return isRound(pic) && size && size !== 'M' ? pic + (size === 'S' ? '-s' : '-l') : pic; }
@@ -6912,7 +6917,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         if (V_MENUS_PROM[id]) return V_MENUS_PROM[id];
         delete V_MENUS_ERR[id];
         var shortId = id.indexOf('v_') === 0 ? id.slice(2) : id;
-        V_MENUS_PROM[id] = fetch('data/v/' + shortId + '.json?v=0512h')
+        V_MENUS_PROM[id] = fetch('data/v/' + shortId + '.json?v=0712a')
             .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
             .then(function (data) {
                 if (data && data.dishes) {
@@ -7142,7 +7147,7 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
     ];
     function verOf(id) { var x = VERSIONS.filter(function (q) { return q.id === id; })[0]; return x ? x.v : ''; }
     // метка сборки внизу профиля: по ней видно, обновился ли сайт (меняется при каждой выкладке)
-    var BUILD = '05.12 · 22:12';
+    var BUILD = '07.12 · 16:35';
 
     /* ── состояние ── */
     var S = {
@@ -12812,12 +12817,16 @@ html:not(.desk) :is(.dpromo-h, .dpromo-shadow, .ddish-nutr, .ddish-addons, .ddis
         sh.addEventListener('touchend', end);
         sh.addEventListener('touchcancel', end);
     })();
+    function dishWm(d) {
+        if (!d || !d.wm || !Splash || !Splash.logoMark) return '';
+        return '<span class="dish__wm' + (d.wm === 'dark' ? ' dish__wm--dark' : '') + '" aria-hidden="true"><svg viewBox="0 0 198.7 80" width="199" height="80">' + Splash.logoMark(99.35, 40, 198.7, 'currentColor') + '</svg></span>';
+    }
     function dishSheet(o) {
         var d = DISHES[o.id], ed = o.edit ? S.cart.filter(function (x) { return x.key === o.edit && !x.removed; })[0] : null;   // правка строки корзины (17.11): её размер, борт, добавки, исключения, количество
         var initSz = d.pizza ? (ed && ed.size || 'M') : (d.sizes && d.sizes.length ? (ed && ed.size || d.sizes[0][0]) : null);
         dishState = { id: o.id, rest: o.rest, size: initSz, base: d.pizza ? (ed && ed.base || 'classic') : null, addons: ed && ed.addons ? ed.addons.slice() : [], excludes: ed && ed.excludes ? ed.excludes.slice() : [], qty: ed ? ed.qty : 1, edit: ed ? ed.key : null };
         var h = '<button type="button" class="ibtn sheet__close" data-act="close-sheet" aria-label="Закрыть">' + ic('i-close') + '</button>' +
-            '<div class="scroll"><div class="dish__stage' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '">' + dishStage(o.id, dishState.size) + itemTags(d) + rateBadge(d, o.id, o.rest, 'dish__rb dish__rb--pic', 'dish', true) + '</div>' +
+            '<div class="scroll"><div class="dish__stage' + (isRound(d.pic) ? ' is-round' : '') + (d.trp ? ' is-trp' : '') + '">' + dishStage(o.id, dishState.size) + itemTags(d) + rateBadge(d, o.id, o.rest, 'dish__rb dish__rb--pic', 'dish', true) + dishWm(d) + '</div>' +
             '<div class="dish__body"><div>' + (d.rating ? '<span class="dish__rate">' + rateBadge(d, o.id, o.rest, 'dish__rb', 'dish', true) + '</span>' : '') + '<h2 class="dish__name">' + esc(d.name) + '</h2><div class="dish__line">' +
                 dishRate(d, true) + '<span class="dish__meta num" id="dishMeta"></span></div></div>' +
             (d.desc ? '<p class="dish__desc">' + esc(d.desc) + '</p>' : '');

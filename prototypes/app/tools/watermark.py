@@ -137,6 +137,23 @@ def _block_std(yp: list[int], bx: int, by: int) -> float:
     return math.sqrt(max(0.0, s2 / 64.0 - m * m))
 
 
+def detect_wm_tone(im: Image.Image) -> str:
+    """Return 'dark' (#000 logo) for light bottom-right backgrounds or 'light' (#fff logo) for dark ones."""
+    rgb = im.convert("RGB")
+    W, H = rgb.size
+    alpha_src = _get_logo_alpha()
+    lh = max(16, round(H * 0.043))
+    lw = max(36, round(lh * alpha_src.width / alpha_src.height))
+    margin_r = round(W * 0.05)
+    margin_b = round(H * 0.044)
+    x0 = max(0, W - lw - margin_r)
+    y0 = max(0, H - lh - margin_b)
+    roi = rgb.crop((x0, y0, x0 + lw, y0 + lh)).convert("L")
+    roi_px = _pixels(roi)
+    avg_luma = sum(roi_px) / max(1, len(roi_px))
+    return "dark" if avg_luma > 155 else "light"
+
+
 def apply_visible_logo(im: Image.Image, opacity: float = 0.20) -> Image.Image:
     """Layer 1: Bake monochrome clever.by logo into bottom-right corner (20% opacity, no shadow).
     margin_r=7.6% compensates for ~3.3% horizontal object-fit:cover crop in desktop .dish__stage
@@ -328,12 +345,16 @@ def protect_dish(
     key: str = DEFAULT_KEY,
     quality_full: int = 88,
     quality_thumb: int = 86,
+    visible_logo: bool = True,
 ) -> tuple[float, float]:
-    """Apply Layers 1+2+3 to full modal dish image and Layer 3 to clean 640x640 grid thumb."""
+    """Apply Layers (1+)2+3 to full modal dish image and Layer 3 to clean 640x640 grid thumb.
+    Set visible_logo=False to keep pixels visually clean (2 invisible layers only: hidden top-right
+    Cb/Cr logo + 2D-DCT watermark), pairing with the frontend SVG overlay in the enlarged dish modal.
+    """
     clean = src_im.convert("RGB")
 
-    # 1. Full modal image: Layer 1 (bottom-right visible 20%) + Layer 2 (top-right hidden) + Layer 3 (DCT)
-    full = apply_visible_logo(clean, opacity=0.20)
+    # 1. Full modal image: optional Layer 1 (visible) + Layer 2 (top-right hidden) + Layer 3 (DCT)
+    full = apply_visible_logo(clean, opacity=0.20) if visible_logo else clean.copy()
     full = apply_hidden_logo(full)
     full = embed_image(full, text=text, key=key)
     save_image(full, out_full_path, quality=quality_full)
@@ -595,12 +616,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="3-layer photo protection tool for clever.by")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_d = sub.add_parser("protect-dish", help="Apply Layers 1+2+3 to dish modal + Layer 3 to 640px thumb")
+    p_d = sub.add_parser("protect-dish", help="Apply Layers (1+)2+3 to dish modal + Layer 3 to 640px thumb")
     p_d.add_argument("input")
     p_d.add_argument("output_full")
     p_d.add_argument("--thumb", default=None)
     p_d.add_argument("--text", default=DEFAULT_TEXT)
     p_d.add_argument("--key", default=DEFAULT_KEY)
+    p_d.add_argument("--no-visible", action="store_true", help="Skip baked Layer 1 visible logo (use 2 invisible layers only)")
 
     p_c = sub.add_parser("protect-cover", help="Apply Layers 2+3 ONLY to restaurant cover (no visible logo)")
     p_c.add_argument("input")
@@ -614,8 +636,17 @@ def main() -> int:
 
     args = ap.parse_args()
     if args.cmd == "protect-dish":
-        sf, st = protect_dish(Image.open(args.input), args.output_full, args.thumb, args.text, args.key)
-        print(f"OK dish {args.output_full} (sig={sf:.2f}) thumb={args.thumb} (sig={st:.2f})")
+        im = Image.open(args.input)
+        sf, st = protect_dish(
+            im,
+            args.output_full,
+            args.thumb,
+            args.text,
+            args.key,
+            visible_logo=not args.no_visible,
+        )
+        tone = detect_wm_tone(im)
+        print(f"OK dish {args.output_full} (sig={sf:.2f}, tone={tone}) thumb={args.thumb} (sig={st:.2f})")
         return 0
     if args.cmd == "protect-cover":
         sc = protect_cover(Image.open(args.input), args.output, args.text, args.key)
