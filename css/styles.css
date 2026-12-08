@@ -96,6 +96,10 @@ html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   overflow-x: clip;
+  background: var(--surface);
+}
+
+html.is-hero-top {
   background: var(--dark);
 }
 
@@ -221,7 +225,7 @@ main#app {
   transition: opacity 0.25s ease;
 }
 
-/* ---------- Header ---------- */
+/* ---------- Header (Матовое стекло + непрозрачный экран под статус-бар iOS) ---------- */
 .site-header {
   position: fixed;
   top: 0;
@@ -234,22 +238,49 @@ main#app {
     border-color 0.35s var(--ease),
     box-shadow 0.35s var(--ease),
     color 0.35s var(--ease);
-  background: rgba(243, 245, 248, 0.84);
-  backdrop-filter: blur(18px) saturate(1.45);
-  -webkit-backdrop-filter: blur(18px) saturate(1.45);
-  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-bottom: 1px solid rgba(13, 23, 38, 0.09);
+  box-shadow:
+    0 4px 24px rgba(13, 23, 38, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Убирает просвечивание контента под верхним статус-баром iPhone (iOS Safari) */
+.site-header::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 120px;
+  background: #ffffff;
+  pointer-events: none;
+  transition: background-color 0.35s var(--ease);
 }
 
 .site-header.is-hero {
-  background: rgba(10, 18, 30, 0.34);
-  border-bottom-color: rgba(255, 255, 255, 0.08);
+  background: rgba(10, 18, 30, 0.56);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
   color: var(--on-dark);
 }
 
+.site-header.is-hero::before {
+  background: #0a121e;
+}
+
 .site-header.is-scrolled {
-  background: rgba(255, 255, 255, 0.9);
-  border-bottom-color: var(--line);
-  box-shadow: 0 4px 24px rgba(13, 23, 38, 0.055);
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-bottom-color: rgba(13, 23, 38, 0.1);
+  box-shadow:
+    0 6px 28px rgba(13, 23, 38, 0.075),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
   color: var(--ink);
 }
 

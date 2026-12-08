@@ -1623,8 +1623,12 @@
     if (!header) return;
     const isHero = state.route === 'home';
     const scrolled = window.scrollY > 36;
-    header.classList.toggle('is-hero', isHero && !scrolled);
+    const heroTop = isHero && !scrolled;
+    header.classList.toggle('is-hero', heroTop);
     header.classList.toggle('is-scrolled', scrolled);
+    document.documentElement.classList.toggle('is-hero-top', heroTop);
+    const themeMeta = $('#themeColorMeta');
+    if (themeMeta) themeMeta.setAttribute('content', heroTop ? '#0a121e' : '#ffffff');
 
     // Полоска прогресса чтения
     const bar = $('#scrollBar');
