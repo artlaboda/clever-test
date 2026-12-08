@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>УПП «Микрон» — Приборы и системы учёта энергоресурсов (АСКУЭ)</title>
   <meta name="description" content="Разработка и производство приборов, шкафов и программного обеспечения для промышленного и бытового учёта электроэнергии, тепла и воды: СЭМ-3, СЭМ-2.01, СЭМ-2М, КУБ-1, КУБ-1М, КТУ-1, МК-1, LR-1, УСВ-1, Разветвитель RS485. Витебск, Беларусь.">
   <meta name="theme-color" content="#0a121e" id="themeColorMeta">
@@ -117,70 +117,73 @@
     </aside>
   </div>
 
-  <!-- Основной контент SPA -->
-  <main id="app" tabindex="-1"></main>
+  <!-- Контейнер прокрутки (на мобиле — внутренний скролл, чтобы iOS Safari не рисовал нативный верхний градиент) -->
+  <div class="page-scroll" id="pageScroll">
+    <!-- Основной контент SPA -->
+    <main id="app" tabindex="-1"></main>
 
-  <!-- Подвал -->
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div>
-          <a href="#home" style="display:inline-block;margin-bottom:14px;">
-            <img src="img/brand/footer_logo.svg" alt="МИКРОН" height="40">
-          </a>
-          <p style="font-size:13.5px;line-height:1.6;max-width:34ch;margin-bottom:16px;">
-            Унитарное производственное предприятие «Микрон» Лабоды Олега Николаевича. Собственная разработка и&nbsp;производство приборов и&nbsp;ПО АСКУЭ.
-          </p>
-          <p class="mono" style="font-size:12px;color:rgba(158,176,199,0.78);">
-            г.&nbsp;Витебск, ул.&nbsp;Жесткова, 16а
-          </p>
+    <!-- Подвал -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a href="#home" style="display:inline-block;margin-bottom:14px;">
+              <img src="img/brand/footer_logo.svg" alt="МИКРОН" height="40">
+            </a>
+            <p style="font-size:13.5px;line-height:1.6;max-width:34ch;margin-bottom:16px;">
+              Унитарное производственное предприятие «Микрон» Лабоды Олега Николаевича. Собственная разработка и&nbsp;производство приборов и&nbsp;ПО АСКУЭ.
+            </p>
+            <p class="mono" style="font-size:12px;color:rgba(158,176,199,0.78);">
+              г.&nbsp;Витебск, ул.&nbsp;Жесткова, 16а
+            </p>
+          </div>
+
+          <div class="footer-col">
+            <h4>Разделы</h4>
+            <ul class="footer-links">
+              <li><a href="#home">Главная</a></li>
+              <li><a href="#products">Каталог продукции</a></li>
+              <li><a href="#soft">Программное обеспечение</a></li>
+              <li><a href="#docs">Документация и сертификаты</a></li>
+              <li><a href="#news">Новости</a></li>
+              <li><a href="#about">О компании</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Направления</h4>
+            <ul class="footer-links">
+              <li><a href="#products/industrial">Промышленный учёт (СЭМ)</a></li>
+              <li><a href="#products/residential">Бытовой учёт (КУБ)</a></li>
+              <li><a href="#products/heat">Учёт тепла (КТУ-1)</a></li>
+              <li><a href="#products/aux">Связь и интерфейсы</a></li>
+              <li><a href="#products/cabinets">Шкафы АСКУЭ</a></li>
+              <li><a href="#product/certificate">Паспорт «ИИС СЭМ»</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Связаться с нами</h4>
+            <ul class="footer-links tnum">
+              <li><a href="tel:+375212602116" style="color:#fff;font-weight:600;">+375 (212) 60-21-16</a></li>
+              <li><a href="tel:+375212618555">+375 (212) 61-85-55</a></li>
+              <li><a href="tel:+375212682555">+375 (212) 68-25-55</a></li>
+              <li><span style="opacity:.75;">+375 (212) 60-21-14 (факс)</span></li>
+              <li><a href="mailto:info@mikron.by" style="color:#7cc4ff;">info@mikron.by</a></li>
+            </ul>
+            <button type="button" class="btn btn--ghost-dark btn--sm" id="footerRequestBtn" style="margin-top:16px;">
+              Написать нам
+            </button>
+          </div>
         </div>
 
-        <div class="footer-col">
-          <h4>Разделы</h4>
-          <ul class="footer-links">
-            <li><a href="#home">Главная</a></li>
-            <li><a href="#products">Каталог продукции</a></li>
-            <li><a href="#soft">Программное обеспечение</a></li>
-            <li><a href="#docs">Документация и сертификаты</a></li>
-            <li><a href="#news">Новости</a></li>
-            <li><a href="#about">О компании</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h4>Направления</h4>
-          <ul class="footer-links">
-            <li><a href="#products/industrial">Промышленный учёт (СЭМ)</a></li>
-            <li><a href="#products/residential">Бытовой учёт (КУБ)</a></li>
-            <li><a href="#products/heat">Учёт тепла (КТУ-1)</a></li>
-            <li><a href="#products/aux">Связь и интерфейсы</a></li>
-            <li><a href="#products/cabinets">Шкафы АСКУЭ</a></li>
-            <li><a href="#product/certificate">Паспорт «ИИС СЭМ»</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h4>Связаться с нами</h4>
-          <ul class="footer-links tnum">
-            <li><a href="tel:+375212602116" style="color:#fff;font-weight:600;">+375 (212) 60-21-16</a></li>
-            <li><a href="tel:+375212618555">+375 (212) 61-85-55</a></li>
-            <li><a href="tel:+375212682555">+375 (212) 68-25-55</a></li>
-            <li><span style="opacity:.75;">+375 (212) 60-21-14 (факс)</span></li>
-            <li><a href="mailto:info@mikron.by" style="color:#7cc4ff;">info@mikron.by</a></li>
-          </ul>
-          <button type="button" class="btn btn--ghost-dark btn--sm" id="footerRequestBtn" style="margin-top:16px;">
-            Написать нам
-          </button>
+        <div class="footer-bottom">
+          <span>© УПП «Микрон», г.&nbsp;Витебск, Республика Беларусь</span>
+          <span>Файлы и&nbsp;сертификаты загружаются с&nbsp;официального сайта <a href="https://mikron.by" target="_blank" rel="noopener" style="color:#9fd3ff;">mikron.by</a></span>
         </div>
       </div>
-
-      <div class="footer-bottom">
-        <span>© УПП «Микрон», г.&nbsp;Витебск, Республика Беларусь</span>
-        <span>Файлы и&nbsp;сертификаты загружаются с&nbsp;официального сайта <a href="https://mikron.by" target="_blank" rel="noopener" style="color:#9fd3ff;">mikron.by</a></span>
-      </div>
-    </div>
-  </footer>
+    </footer>
+  </div>
 
   <!-- Плавающая панель сравнения приборов -->
   <div class="compare-tray" id="compareTray" aria-live="polite">

@@ -85,6 +85,8 @@
   --container: 1320px;
   --px: clamp(16px, 4vw, 44px);
   --header-h: 72px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --header-total: calc(var(--header-h) + var(--safe-top));
 }
 
 /* ---------- Reset & Base ---------- */
@@ -118,6 +120,36 @@ body {
   flex-direction: column;
 }
 
+.page-scroll {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+/* На мобиле прокручивается внутренний контейнер #pageScroll, а window.scrollY = 0:
+   благодаря этому iOS 26/27 Safari НЕ рисует свой нативный верхний градиент над шапкой */
+@media (max-width: 959px) {
+  :root {
+    --header-h: 60px;
+  }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .page-scroll {
+    position: fixed;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+}
+
 /* Тонкая тактильная минеральная фактура (не стерильная пустота) */
 body::before {
   content: '';
@@ -130,6 +162,10 @@ body::before {
 }
 
 body.modal-open {
+  overflow: hidden;
+}
+
+body.modal-open .page-scroll {
   overflow: hidden;
 }
 
@@ -213,7 +249,7 @@ main#app {
 /* ---------- Scroll Progress Hairline ---------- */
 .scroll-bar {
   position: fixed;
-  top: 0;
+  top: calc(var(--header-total) - 2px);
   left: 0;
   height: 2px;
   width: 100%;
@@ -225,67 +261,51 @@ main#app {
   transition: opacity 0.25s ease;
 }
 
-/* ---------- Header (Матовое стекло + непрозрачный экран под статус-бар iOS) ---------- */
+/* ---------- Header (Единое матовое стекло от самого верха экрана) ---------- */
 .site-header {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: var(--header-h);
+  height: var(--header-total);
+  padding-top: var(--safe-top);
   z-index: 1000;
   transition:
     background-color 0.35s var(--ease),
     border-color 0.35s var(--ease),
     box-shadow 0.35s var(--ease),
     color 0.35s var(--ease);
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
   border-bottom: 1px solid rgba(13, 23, 38, 0.09);
   box-shadow:
-    0 4px 24px rgba(13, 23, 38, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65);
-}
-
-/* Убирает просвечивание контента под верхним статус-баром iPhone (iOS Safari) */
-.site-header::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 120px;
-  background: #ffffff;
-  pointer-events: none;
-  transition: background-color 0.35s var(--ease);
+    0 4px 24px rgba(13, 23, 38, 0.055),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.55);
 }
 
 .site-header.is-hero {
-  background: rgba(10, 18, 30, 0.56);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  background: rgba(10, 18, 30, 0.58);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
   border-bottom-color: rgba(255, 255, 255, 0.1);
   box-shadow: none;
   color: var(--on-dark);
 }
 
-.site-header.is-hero::before {
-  background: #0a121e;
-}
-
 .site-header.is-scrolled {
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
   border-bottom-color: rgba(13, 23, 38, 0.1);
   box-shadow:
-    0 6px 28px rgba(13, 23, 38, 0.075),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    0 6px 28px rgba(13, 23, 38, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.65);
   color: var(--ink);
 }
 
 .header__inner {
-  height: 100%;
+  height: var(--header-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -727,7 +747,7 @@ main#app {
   position: relative;
   background: #0a121e;
   color: var(--on-dark);
-  padding-top: var(--header-h);
+  padding-top: var(--header-total);
   overflow: hidden;
   min-height: clamp(600px, 88svh, 860px);
   display: flex;
@@ -1014,7 +1034,7 @@ main#app {
 }
 
 .page-top {
-  padding-top: calc(var(--header-h) + clamp(30px, 4.5vw, 56px));
+  padding-top: calc(var(--header-total) + clamp(30px, 4.5vw, 56px));
   padding-bottom: clamp(28px, 3.5vw, 44px);
   background: var(--surface);
   border-bottom: 1px solid var(--line);

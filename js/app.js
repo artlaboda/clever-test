@@ -1618,11 +1618,27 @@
     return { route, param: decodeURIComponent(seg2 || '') };
   }
 
+  function getScrollRoot() {
+    return window.innerWidth <= 959 ? $('#pageScroll') : null;
+  }
+
+  function getScrollTop() {
+    const root = getScrollRoot();
+    return root ? root.scrollTop : window.scrollY;
+  }
+
+  function scrollToTop() {
+    const root = getScrollRoot();
+    if (root) root.scrollTop = 0;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   function updateHeaderState() {
     const header = $('#siteHeader');
     if (!header) return;
+    const scY = getScrollTop();
     const isHero = state.route === 'home';
-    const scrolled = window.scrollY > 36;
+    const scrolled = scY > 36;
     const heroTop = isHero && !scrolled;
     header.classList.toggle('is-hero', heroTop);
     header.classList.toggle('is-scrolled', scrolled);
@@ -1633,15 +1649,18 @@
     // Полоска прогресса чтения
     const bar = $('#scrollBar');
     if (bar) {
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const ratio = Math.min(1, Math.max(0, window.scrollY / max));
+      const root = getScrollRoot();
+      const max = root
+        ? Math.max(1, root.scrollHeight - root.clientHeight)
+        : Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.min(1, Math.max(0, scY / max));
       bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
     }
 
     // Нежный параллакс фона Hero на десктопе
     const heroImg = $('#heroParallaxImg');
-    if (heroImg && window.innerWidth > 900 && window.scrollY < 900) {
-      heroImg.style.transform = `scale(1.03) translate3d(0, ${(window.scrollY * 0.12).toFixed(1)}px, 0)`;
+    if (heroImg && window.innerWidth > 900 && scY < 900) {
+      heroImg.style.transform = `scale(1.03) translate3d(0, ${(scY * 0.12).toFixed(1)}px, 0)`;
     }
   }
 
@@ -1695,7 +1714,7 @@
     const navKey = route === 'product' ? 'products' : state.route;
     $$('[data-nav]').forEach(a => a.classList.toggle('is-active', a.dataset.nav === navKey));
 
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scrollToTop();
     updateHeaderState();
     bindTiltCards();
     observeReveals();
@@ -1717,7 +1736,7 @@
           io.unobserve(en.target);
         }
       });
-    }, { rootMargin: '0px 0px -30px 0px', threshold: 0.04 });
+    }, { root: getScrollRoot(), rootMargin: '0px 0px -30px 0px', threshold: 0.04 });
     els.forEach(e => io.observe(e));
     // Защита: гарантированно раскрыть видимые элементы на первом экране
     requestAnimationFrame(() => {
@@ -2324,6 +2343,8 @@
     });
 
     window.addEventListener('scroll', updateHeaderState, { passive: true });
+    $('#pageScroll')?.addEventListener('scroll', updateHeaderState, { passive: true });
+    window.addEventListener('resize', updateHeaderState, { passive: true });
     window.addEventListener('hashchange', renderApp);
 
     renderApp();
