@@ -269,25 +269,6 @@
     </div>
   </div>
 
-  <!-- Лайтбокс увеличения студийного фото прибора (2× зум с панорамированием) -->
-  <div class="modal" id="lightboxModal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Увеличенное изображение прибора">
-    <div class="modal__backdrop" data-close-modal="lightboxModal"></div>
-    <div class="lightbox__box">
-      <div class="lightbox__bar">
-        <span id="lightboxCaption" style="font-weight:600;"></span>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span style="font-size:12px;opacity:.75;" id="lightboxHint">Нажмите на фото для 2× увеличения</span>
-          <button type="button" class="icon-close-btn" data-close-modal="lightboxModal" aria-label="Закрыть просмотр" style="background:rgba(255,255,255,0.16);color:#fff;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="lightbox__stage" id="lightboxStage">
-        <img id="lightboxImg" src="" alt="">
-      </div>
-    </div>
-  </div>
-
   <!-- Уведомление Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

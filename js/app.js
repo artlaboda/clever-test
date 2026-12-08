@@ -40,7 +40,6 @@
     compare: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>`,
     check: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`,
     shield: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
-    zoom: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>`,
     copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
     grid: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
     list: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>`,
@@ -62,6 +61,8 @@
     newsYear: 'all',
     topoId: 'industrial',
     compare: [], // slugs (до 4)
+    homeCmpPair: ['sem3', 'sem2'],
+    modalCmpPair: [0, 1],
     metricsAnimated: false,
     // Эмулятор СЭМ-3
     lcd: {
@@ -655,7 +656,7 @@
               </button>
             </div>
 
-            <div class="table-scroll reveal">
+            <div class="table-scroll cmp-desktop-only reveal">
               <table class="cmp-table">
                 <thead>
                   <tr>
@@ -688,6 +689,10 @@
                   </tr>
                 </tbody>
               </table>
+            </div>
+
+            <div class="cmp-mobile-only reveal" id="homeMobileCmpWrap">
+              ${renderHomeMobileCompare(controllers, cmpRows)}
             </div>
           </div>
         </section>
@@ -1055,9 +1060,8 @@
             <div class="pd-grid">
               <!-- Левая колонка: студийная сцена + галерея -->
               <div class="pd-gallery">
-                <div class="pd-stage" id="pdMainStage" data-lightbox-src="${esc(gallery[0].src)}" data-lightbox-cap="${esc(p.fullTitle)}">
+                <div class="pd-stage" id="pdMainStage">
                   <img id="pdMainImg" src="${esc(gallery[0].src)}" alt="${esc(p.fullTitle)}" width="1024" height="1024" fetchpriority="high">
-                  <span class="pd-zoom-hint">${IC.zoom} Увеличить (2×)</span>
                 </div>
 
                 ${gallery.length > 1 ? `
@@ -1841,6 +1845,134 @@
     txt.textContent = `${n}\u00a0прибор${n === 1 ? '' : 'а'}`;
   }
 
+  function renderHomeMobileCompare(controllers, cmpRows) {
+    const left = controllers.find(c => c.slug === state.homeCmpPair[0]) || controllers[0];
+    const right = controllers.find(c => c.slug === state.homeCmpPair[1]) || controllers[1] || controllers[0];
+    const pair = [left, right];
+
+    return `
+      <div class="cmp-m-card">
+        <div class="cmp-m-head">
+          ${pair.map((p, slot) => `
+            <div class="cmp-m-col">
+              <select class="cmp-m-select" data-home-cmp-slot="${slot}" aria-label="Выбрать прибор ${slot + 1}">
+                ${controllers.map(c => `<option value="${esc(c.slug)}" ${c.slug === p.slug ? 'selected' : ''}>${tx(c.name)}</option>`).join('')}
+              </select>
+              <a href="#product/${esc(p.slug)}" class="cmp-m-prod">
+                <img src="${esc(p.thumb)}" alt="${esc(p.name)}" width="46" height="46" loading="lazy">
+                <div style="min-width:0;">
+                  <strong>${tx(p.name)}</strong>
+                  <span style="font-size:11px;color:var(--brand);font-weight:600;">Открыть →</span>
+                </div>
+              </a>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="tnum">
+          ${cmpRows.map(r => `
+            <div class="cmp-m-row">
+              <div class="cmp-m-label">${tx(r.k)}</div>
+              <div class="cmp-m-vals">
+                <div class="cmp-m-val">${tx(left.compare[r.f])}</div>
+                <div class="cmp-m-val">${tx(right.compare[r.f])}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderModalMobileCompare(items, allKeys) {
+    if (items.length === 1) {
+      const p = items[0];
+      return `
+        <div class="cmp-m-card">
+          <div class="cmp-m-head is-one">
+            <div class="cmp-m-col">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <a href="#product/${esc(p.slug)}" class="cmp-m-prod" data-close-modal="compareModal">
+                  <img src="${esc(p.thumb)}" alt="${esc(p.name)}">
+                  <strong>${tx(p.name)}</strong>
+                </a>
+                <button type="button" data-remove-cmp="${esc(p.slug)}" style="font-size:12px;color:#b42318;font-weight:600;">Убрать</button>
+              </div>
+              <span style="font-size:12px;color:var(--muted);">Добавьте второй прибор из каталога, чтобы сравнить их рядом.</span>
+            </div>
+          </div>
+          <div class="tnum">
+            <div class="cmp-m-row">
+              <div class="cmp-m-label">Интерфейсы</div>
+              <div class="cmp-m-vals is-one">
+                <div class="cmp-m-val mono" style="font-size:12px;">${p.interfaces?.length ? esc(p.interfaces.join(', ')) : '—'}</div>
+              </div>
+            </div>
+            ${allKeys.map(k => {
+              const found = (p.specs || []).find(s => s.k === k);
+              return `
+                <div class="cmp-m-row">
+                  <div class="cmp-m-label">${tx(k)}</div>
+                  <div class="cmp-m-vals is-one">
+                    <div class="cmp-m-val ${found ? '' : 'cmp-m-val--muted'}">${found ? tx(found.v) : '—'}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    let i0 = Math.min(state.modalCmpPair[0], items.length - 1);
+    let i1 = Math.min(state.modalCmpPair[1], items.length - 1);
+    if (i0 === i1) i1 = i0 === 0 ? 1 : 0;
+    state.modalCmpPair = [i0, i1];
+    const pair = [items[i0], items[i1]];
+    const pairIdx = [i0, i1];
+
+    return `
+      <div class="cmp-m-card">
+        <div class="cmp-m-head">
+          ${pair.map((p, slot) => `
+            <div class="cmp-m-col">
+              ${items.length > 2 ? `
+                <select class="cmp-m-select" data-modal-cmp-slot="${slot}" aria-label="Прибор ${slot + 1}">
+                  ${items.map((it, idx) => `<option value="${idx}" ${idx === pairIdx[slot] ? 'selected' : ''}>${tx(it.name)}</option>`).join('')}
+                </select>
+              ` : ''}
+              <a href="#product/${esc(p.slug)}" class="cmp-m-prod" data-close-modal="compareModal">
+                <img src="${esc(p.thumb)}" alt="${esc(p.name)}">
+                <strong>${tx(p.name)}</strong>
+              </a>
+              <button type="button" data-remove-cmp="${esc(p.slug)}" style="font-size:11.5px;color:#b42318;text-align:left;font-weight:500;">Убрать</button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="tnum">
+          <div class="cmp-m-row">
+            <div class="cmp-m-label">Интерфейсы</div>
+            <div class="cmp-m-vals">
+              ${pair.map(p => `<div class="cmp-m-val mono" style="font-size:11.5px;">${p.interfaces?.length ? esc(p.interfaces.join(', ')) : '—'}</div>`).join('')}
+            </div>
+          </div>
+          ${allKeys.map(k => `
+            <div class="cmp-m-row">
+              <div class="cmp-m-label">${tx(k)}</div>
+              <div class="cmp-m-vals">
+                ${pair.map(p => {
+                  const found = (p.specs || []).find(s => s.k === k);
+                  return `<div class="cmp-m-val ${found ? '' : 'cmp-m-val--muted'}">${found ? tx(found.v) : '—'}</div>`;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
   function openCompareModal() {
     const body = $('#compareModalBody');
     const items = state.compare.map(getProd).filter(Boolean);
@@ -1852,7 +1984,7 @@
     }));
 
     body.innerHTML = `
-      <div class="table-scroll" style="box-shadow:none;">
+      <div class="table-scroll cmp-desktop-only" style="box-shadow:none;">
         <table class="cmp-table" style="min-width:${Math.max(520, items.length * 190 + 180)}px;">
           <thead>
             <tr>
@@ -1886,6 +2018,10 @@
             `).join('')}
           </tbody>
         </table>
+      </div>
+
+      <div class="cmp-mobile-only" id="modalMobileCmpWrap">
+        ${renderModalMobileCompare(items, allKeys)}
       </div>
     `;
     openModal('compareModal');
@@ -1982,9 +2118,6 @@
     if (!m) return;
     m.classList.remove('is-open');
     m.setAttribute('aria-hidden', 'true');
-    if (id === 'lightboxModal') {
-      $('#lightboxStage')?.classList.remove('is-zoomed');
-    }
     if (!$$('.modal.is-open').length && !$('#mobileDrawer')?.classList.contains('is-open')) {
       document.body.classList.remove('modal-open');
     }
@@ -2019,18 +2152,6 @@
     if (t) t.value = topic || '';
     openModal('requestModal');
     setTimeout(() => ($('#reqName') || t)?.focus(), 120);
-  }
-
-  function openLightbox(src, caption) {
-    const img = $('#lightboxImg');
-    const cap = $('#lightboxCaption');
-    const stage = $('#lightboxStage');
-    if (!img || !stage) return;
-    img.src = src;
-    img.alt = caption || '';
-    cap.textContent = typo(caption || '');
-    stage.classList.remove('is-zoomed');
-    openModal('lightboxModal');
   }
 
   /* ---------- Делегирование событий ---------- */
@@ -2165,20 +2286,10 @@
     const th = target.closest('[data-pd-thumb]');
     if (th) {
       const mainImg = $('#pdMainImg');
-      const stage = $('#pdMainStage');
-      if (mainImg && stage) {
+      if (mainImg) {
         mainImg.src = th.dataset.pdThumb;
-        stage.dataset.lightboxSrc = th.dataset.pdThumb;
-        stage.dataset.lightboxCap = th.dataset.pdLabel || '';
       }
       $$('[data-pd-thumb]').forEach(b => b.classList.toggle('is-active', b === th));
-      return;
-    }
-
-    // Открытие лайтбокса
-    const lb = target.closest('[data-lightbox-src]');
-    if (lb) {
-      openLightbox(lb.dataset.lightboxSrc, lb.dataset.lightboxCap);
       return;
     }
 
@@ -2268,6 +2379,40 @@
     }
   });
 
+  // Переключение приборов в мобильном сравнении
+  document.addEventListener('change', (e) => {
+    const homeSlot = e.target.closest?.('[data-home-cmp-slot]');
+    if (homeSlot) {
+      const slot = Number(homeSlot.dataset.homeCmpSlot);
+      state.homeCmpPair[slot] = homeSlot.value;
+      const controllers = ['sem3', 'sem2', 'sem2m', 'cub1', 'cub1m', 'ktu1'].map(getProd).filter(Boolean);
+      const cmpRows = [
+        { k: 'Назначение', f: 'role' },
+        { k: 'Каналы / счётчики', f: 'channels' },
+        { k: 'Глубина архива', f: 'storage' },
+        { k: 'Порты RS485', f: 'rs485' },
+        { k: 'Порты RS232', f: 'rs232' },
+        { k: 'Связь наверх', f: 'uplink' },
+        { k: 'Индикация', f: 'display' },
+        { k: 'Питание', f: 'power' },
+        { k: 'Исполнение', f: 'mount' }
+      ];
+      const wrap = $('#homeMobileCmpWrap');
+      if (wrap) wrap.innerHTML = renderHomeMobileCompare(controllers, cmpRows);
+      return;
+    }
+    const modalSlot = e.target.closest?.('[data-modal-cmp-slot]');
+    if (modalSlot) {
+      const slot = Number(modalSlot.dataset.modalCmpSlot);
+      state.modalCmpPair[slot] = Number(modalSlot.value);
+      const items = state.compare.map(getProd).filter(Boolean);
+      const allKeys = [];
+      items.forEach(p => (p.specs || []).forEach(s => { if (!allKeys.includes(s.k)) allKeys.push(s.k); }));
+      const wrap = $('#modalMobileCmpWrap');
+      if (wrap) wrap.innerHTML = renderModalMobileCompare(items, allKeys);
+    }
+  });
+
   // Клавиатурные сочетания (Ctrl+K / Escape)
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -2299,22 +2444,6 @@
       updateCompareTray();
       renderApp();
       showToast('Список сравнения очищен');
-    });
-
-    // Зум 2× в лайтбоксе + плавное панорамирование
-    const lbStage = $('#lightboxStage');
-    lbStage?.addEventListener('click', (e) => {
-      const r = lbStage.getBoundingClientRect();
-      lbStage.style.setProperty('--zx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
-      lbStage.style.setProperty('--zy', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
-      const z = lbStage.classList.toggle('is-zoomed');
-      $('#lightboxHint').textContent = z ? 'Двигайте курсор · клик — сбросить зум' : 'Нажмите на фото для 2× увеличения';
-    });
-    lbStage?.addEventListener('pointermove', (e) => {
-      if (!lbStage.classList.contains('is-zoomed')) return;
-      const r = lbStage.getBoundingClientRect();
-      lbStage.style.setProperty('--zx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
-      lbStage.style.setProperty('--zy', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
     });
 
     // Отправка формы заявки (валидация + mailto fallback)
