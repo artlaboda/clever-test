@@ -258,6 +258,7 @@
     try {
       const [lat, lng] = D.CONTACTS.coords;
       const map = window.L.map(el, { scrollWheelZoom: false }).setView([lat, lng], 16);
+      map.attributionControl?.setPrefix(false);
       window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap',
         maxZoom: 19
